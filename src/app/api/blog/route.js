@@ -2,6 +2,27 @@ import { supabase } from "@/lib/supabase";
 
 export const dynamic = "force-dynamic";
 
+// Normalize/validate a media gallery array. Each item is
+// { type: "image" | "video", url: string }. Returns a clean array.
+function normalizeMedia(media) {
+  if (!Array.isArray(media)) return [];
+  return media
+    .filter(
+      (item) =>
+        item &&
+        (item.type === "image" || item.type === "video") &&
+        typeof item.url === "string" &&
+        item.url.trim() !== ""
+    )
+    .map((item) => ({ type: item.type, url: item.url.trim() }));
+}
+
+// The cover/thumbnail is the first image in the gallery (if any).
+function firstImage(media) {
+  const found = normalizeMedia(media).find((item) => item.type === "image");
+  return found ? found.url : null;
+}
+
 
 // Helper to dispatch cross-posting webhooks
 async function dispatchCrossPosting(post) {
@@ -61,7 +82,8 @@ export async function GET(req) {
       date: p.date,
       source: p.source,
       sourceUrl: p.source_url,
-      isVideo: p.is_video
+      isVideo: p.is_video,
+      media: normalizeMedia(p.media)
     }));
 
     return Response.json(mappedPosts);
@@ -83,6 +105,7 @@ export async function POST(req) {
 
     const body = await req.json();
     const { title, excerpt, content, image } = body;
+    const media = normalizeMedia(body.media);
 
     if (!title || !content) {
       return Response.json({ message: "Title and content are required" }, { status: 400 });
@@ -93,10 +116,11 @@ export async function POST(req) {
       title,
       excerpt: excerpt || (content.length > 130 ? `${content.substring(0, 130)}...` : content),
       content,
-      image: image || "/images/services/tile.png",
+      image: firstImage(media) || image || "/images/services/tile.png",
       date: new Date().toISOString(),
       source: "Manual",
-      is_video: false
+      is_video: false,
+      media
     };
 
     const { error } = await supabase
@@ -109,7 +133,8 @@ export async function POST(req) {
         image: newPost.image,
         date: newPost.date,
         source: newPost.source,
-        is_video: newPost.is_video
+        is_video: newPost.is_video,
+        media: newPost.media
       });
 
     if (error) throw error;
@@ -136,6 +161,7 @@ export async function PUT(req) {
 
     const body = await req.json();
     const { id, title, excerpt, content, image } = body;
+    const media = normalizeMedia(body.media);
 
     if (!id || !title || !content) {
       return Response.json({ message: "Post ID, title and content are required" }, { status: 400 });
@@ -149,7 +175,8 @@ export async function PUT(req) {
         title,
         excerpt: updatedExcerpt,
         content,
-        image
+        image: firstImage(media) || image || "/images/services/tile.png",
+        media
       })
       .eq("id", id)
       .select()
@@ -166,7 +193,8 @@ export async function PUT(req) {
       date: updatedPost.date,
       source: updatedPost.source,
       sourceUrl: updatedPost.source_url,
-      isVideo: updatedPost.is_video
+      isVideo: updatedPost.is_video,
+      media: normalizeMedia(updatedPost.media)
     };
 
     return Response.json({ success: true, post: mappedPost });

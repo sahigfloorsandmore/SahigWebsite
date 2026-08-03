@@ -2,7 +2,8 @@
 
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Lock, LogOut, Download, RefreshCw, Phone, Mail, Clock, CheckCircle, FileText, ChevronDown, Plus, Trash2, X, Activity, Settings, Newspaper, Edit, Link2, Image as ImageIcon } from "lucide-react";
+import { Lock, LogOut, Download, RefreshCw, Phone, Mail, Clock, CheckCircle, FileText, ChevronDown, Plus, Trash2, X, Activity, Settings, Newspaper, Edit, Link2, Image as ImageIcon, Film } from "lucide-react";
+import { supabaseBrowser, BLOG_MEDIA_BUCKET } from "@/lib/supabase-browser";
 import "./admin.css";
 
 export default function AdminLeads() {
@@ -46,11 +47,14 @@ export default function AdminLeads() {
     title: "",
     excerpt: "",
     content: "",
-    image: ""
+    image: "",
+    media: []
   });
   const [editingPost, setEditingPost] = useState(null);
   const [addingPost, setAddingPost] = useState(false);
   const [postSuccess, setPostSuccess] = useState("");
+  const [uploadingMedia, setUploadingMedia] = useState(false);
+  const [videoLinkInput, setVideoLinkInput] = useState("");
 
   // Webhook and Sync Settings States
   const [webhookSecret, setWebhookSecret] = useState("");
@@ -381,6 +385,179 @@ export default function AdminLeads() {
     }
   };
 
+  // Blog Media Manager Helpers (shared by create "new" and "edit" forms)
+  const detectVideoProvider = (url) => {
+    const u = (url || "").toLowerCase();
+    if (u.includes("youtube.com") || u.includes("youtu.be")) return "youtube";
+    if (u.includes("vimeo.com")) return "vimeo";
+    if (u.includes("facebook.com") || u.includes("fb.watch")) return "facebook";
+    return null;
+  };
+
+  const videoLabel = (url) => {
+    const p = detectVideoProvider(url);
+    return p ? `${p.charAt(0).toUpperCase()}${p.slice(1)} video` : "Video";
+  };
+
+  const getMediaList = (mode) =>
+    mode === "edit" ? (editingPost?.media || []) : (newPost.media || []);
+
+  const updateMediaList = (mode, updater) => {
+    const setter = mode === "edit" ? setEditingPost : setNewPost;
+    setter((prev) => {
+      const current = prev?.media || [];
+      const next = typeof updater === "function" ? updater(current) : updater;
+      return { ...prev, media: next };
+    });
+  };
+
+  const handleMediaFilesSelected = async (mode, fileList, inputEl) => {
+    const files = Array.from(fileList || []);
+    if (files.length === 0) return;
+
+    setUploadingMedia(true);
+    const pw = sessionStorage.getItem("adminPassword");
+    try {
+      // 1. Ask the server to mint signed upload URLs (keeps service key server-side).
+      const res = await fetch("/api/blog/upload", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-admin-password": pw },
+        body: JSON.stringify({ files: files.map((f) => ({ name: f.name, type: f.type })) })
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.message || "Failed to prepare uploads.");
+      }
+      const { uploads } = await res.json();
+
+      // 2. Upload each file directly to Supabase Storage (bypasses request size limits).
+      const newItems = [];
+      for (let i = 0; i < files.length; i++) {
+        const target = uploads[i];
+        const { error: upErr } = await supabaseBrowser.storage
+          .from(BLOG_MEDIA_BUCKET)
+          .uploadToSignedUrl(target.path, target.token, files[i], {
+            contentType: files[i].type
+          });
+        if (upErr) throw upErr;
+        newItems.push({ type: "image", url: target.publicUrl });
+      }
+
+      updateMediaList(mode, (prev) => [...prev, ...newItems]);
+    } catch (err) {
+      console.error("Media upload error:", err);
+      alert(err.message || "Failed to upload photos. Make sure the storage bucket is set up.");
+    } finally {
+      setUploadingMedia(false);
+      if (inputEl) inputEl.value = "";
+    }
+  };
+
+  const handleAddVideoLink = (mode) => {
+    const url = videoLinkInput.trim();
+    if (!url) return;
+    if (!detectVideoProvider(url)) {
+      alert("Please paste a valid YouTube, Vimeo, or Facebook video link.");
+      return;
+    }
+    updateMediaList(mode, (prev) => [...prev, { type: "video", url }]);
+    setVideoLinkInput("");
+  };
+
+  const handleRemoveMedia = (mode, index) => {
+    updateMediaList(mode, (prev) => prev.filter((_, i) => i !== index));
+  };
+
+  const handleMakeCover = (mode, index) => {
+    updateMediaList(mode, (prev) => {
+      const copy = [...prev];
+      const [item] = copy.splice(index, 1);
+      copy.unshift(item);
+      return copy;
+    });
+  };
+
+  const renderMediaEditor = (mode) => {
+    const media = getMediaList(mode);
+    const firstImageIdx = media.findIndex((m) => m.type === "image");
+
+    return (
+      <div className="form-group">
+        <label>Photos &amp; Videos</label>
+
+        <div className="blog-media-add-row">
+          <label className={`blog-media-upload-btn ${uploadingMedia ? "disabled" : ""}`}>
+            <ImageIcon size={14} />
+            <span>{uploadingMedia ? "Uploading…" : "Add Photos"}</span>
+            <input
+              type="file"
+              accept="image/*"
+              multiple
+              disabled={uploadingMedia}
+              onChange={(e) => handleMediaFilesSelected(mode, e.target.files, e.target)}
+              style={{ display: "none" }}
+            />
+          </label>
+        </div>
+
+        <div className="blog-media-video-row">
+          <input
+            type="text"
+            value={videoLinkInput}
+            onChange={(e) => setVideoLinkInput(e.target.value)}
+            placeholder="Paste YouTube / Vimeo / Facebook link"
+            className="form-input"
+          />
+          <button type="button" className="btn-media-add-video" onClick={() => handleAddVideoLink(mode)}>
+            <Plus size={14} /> Add Video
+          </button>
+        </div>
+
+        {media.length > 0 && (
+          <div className="blog-media-preview-grid">
+            {media.map((item, idx) => (
+              <div className="blog-media-chip" key={`${item.type}-${idx}`}>
+                {item.type === "image" ? (
+                  <img src={item.url} alt="" className="blog-media-thumb" />
+                ) : (
+                  <div className="blog-media-video-thumb">
+                    <Film size={18} />
+                    <span>{videoLabel(item.url)}</span>
+                  </div>
+                )}
+
+                {item.type === "image" && idx === firstImageIdx && (
+                  <span className="blog-media-cover-badge">Cover</span>
+                )}
+
+                <div className="blog-media-chip-actions">
+                  {item.type === "image" && idx !== firstImageIdx && (
+                    <button
+                      type="button"
+                      title="Make cover photo"
+                      className="blog-media-chip-btn"
+                      onClick={() => handleMakeCover(mode, idx)}
+                    >
+                      ★
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    title="Remove"
+                    className="blog-media-chip-btn remove"
+                    onClick={() => handleRemoveMedia(mode, idx)}
+                  >
+                    <X size={12} />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  };
+
   // Blog CRUD Operations
   const handleCreatePost = async (e) => {
     e.preventDefault();
@@ -401,7 +578,8 @@ export default function AdminLeads() {
       if (res.ok) {
         const data = await res.json();
         setBlog((prev) => [data.post, ...prev]);
-        setNewPost({ title: "", excerpt: "", content: "", image: "" });
+        setNewPost({ title: "", excerpt: "", content: "", image: "", media: [] });
+        setVideoLinkInput("");
         setPostSuccess("Blog post published successfully!");
         setTimeout(() => setPostSuccess(""), 4000);
       } else {
@@ -435,6 +613,7 @@ export default function AdminLeads() {
         const data = await res.json();
         setBlog((prev) => prev.map((p) => p.id === editingPost.id ? data.post : p));
         setEditingPost(null);
+        setVideoLinkInput("");
         alert("Blog post updated successfully!");
       } else {
         const err = await res.json();
@@ -1030,20 +1209,11 @@ export default function AdminLeads() {
                         className="form-input"
                       />
                     </div>
-                    <div className="form-group">
-                      <label>Cover Image Path / URL</label>
-                      <input 
-                        type="text" 
-                        required 
-                        value={editingPost.image}
-                        onChange={(e) => setEditingPost(prev => ({ ...prev, image: e.target.value }))}
-                        className="form-input"
-                      />
-                    </div>
+                    {renderMediaEditor("edit")}
                     <div className="form-group">
                       <label>Content</label>
-                      <textarea 
-                        required 
+                      <textarea
+                        required
                         rows="8"
                         value={editingPost.content}
                         onChange={(e) => setEditingPost(prev => ({ ...prev, content: e.target.value }))}
@@ -1051,10 +1221,10 @@ export default function AdminLeads() {
                       ></textarea>
                     </div>
                     <div style={{ display: "flex", gap: "10px" }}>
-                      <button type="submit" className="btn btn-project-add" style={{ flex: 1 }}>
-                        Save Changes
+                      <button type="submit" className="btn btn-project-add" style={{ flex: 1 }} disabled={uploadingMedia}>
+                        {uploadingMedia ? "Uploading…" : "Save Changes"}
                       </button>
-                      <button type="button" className="btn-logout" style={{ flex: 1, borderRadius: "8px", padding: "14px" }} onClick={() => setEditingPost(null)}>
+                      <button type="button" className="btn-logout" style={{ flex: 1, borderRadius: "8px", padding: "14px" }} onClick={() => { setEditingPost(null); setVideoLinkInput(""); }}>
                         Cancel
                       </button>
                     </div>
@@ -1076,22 +1246,12 @@ export default function AdminLeads() {
                         className="form-input"
                       />
                     </div>
-                    <div className="form-group">
-                      <label htmlFor="postImage">Cover Image Path / URL</label>
-                      <input 
-                        type="text" 
-                        id="postImage" 
-                        value={newPost.image}
-                        onChange={(e) => setNewPost(prev => ({ ...prev, image: e.target.value }))}
-                        placeholder="e.g. /images/services/tile.png"
-                        className="form-input"
-                      />
-                    </div>
+                    {renderMediaEditor("new")}
                     <div className="form-group">
                       <label htmlFor="postContent">Content Body</label>
-                      <textarea 
-                        id="postContent" 
-                        required 
+                      <textarea
+                        id="postContent"
+                        required
                         rows="6"
                         value={newPost.content}
                         onChange={(e) => setNewPost(prev => ({ ...prev, content: e.target.value }))}
@@ -1099,8 +1259,8 @@ export default function AdminLeads() {
                         className="form-textarea"
                       ></textarea>
                     </div>
-                    <button type="submit" className="btn btn-project-add" disabled={addingPost}>
-                      {addingPost ? "Publishing..." : "Publish Post"}
+                    <button type="submit" className="btn btn-project-add" disabled={addingPost || uploadingMedia}>
+                      {uploadingMedia ? "Uploading…" : addingPost ? "Publishing..." : "Publish Post"}
                     </button>
                     {postSuccess && <div className="settings-success-alert">{postSuccess}</div>}
                   </form>

@@ -26,6 +26,24 @@ const Facebook = ({ size = 16, className = "" }) => (
   </svg>
 );
 
+// Convert a pasted YouTube / Vimeo / Facebook link into an embeddable src.
+function getVideoEmbed(url) {
+  if (!url) return null;
+  const u = url.trim();
+
+  const yt = u.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{6,})/);
+  if (yt) return `https://www.youtube.com/embed/${yt[1]}`;
+
+  const vimeo = u.match(/vimeo\.com\/(?:video\/)?(\d+)/);
+  if (vimeo) return `https://player.vimeo.com/video/${vimeo[1]}`;
+
+  if (/facebook\.com|fb\.watch/.test(u)) {
+    return `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(u)}&show_text=0&width=560`;
+  }
+
+  return null;
+}
+
 export default function BlogPage() {
   const [posts, setPosts] = useState([]);
   const [searchQuery, setSearchQuery] = useState("");
@@ -172,6 +190,9 @@ export default function BlogPage() {
                       <div className="blog-hover-overlay">
                         <span className="hover-read-text">Read Article</span>
                       </div>
+                      {post.media && post.media.length > 1 && (
+                        <span className="blog-media-count">{post.media.length} media</span>
+                      )}
                       <span className={`blog-source-badge ${post.source.toLowerCase()}`}>
                         {post.source === "Facebook" ? (
                           <>
@@ -232,7 +253,37 @@ export default function BlogPage() {
               </button>
 
               <div className="blog-modal-scroll">
-                {selectedPost.isVideo && selectedPost.sourceUrl ? (
+                {selectedPost.media && selectedPost.media.length > 0 ? (
+                  <div className="blog-modal-gallery">
+                    {selectedPost.media.map((item, idx) => {
+                      if (item.type === "video") {
+                        const embed = getVideoEmbed(item.url);
+                        return (
+                          <div className="blog-gallery-video" key={idx}>
+                            {embed ? (
+                              <iframe
+                                src={embed}
+                                title={`${selectedPost.title} video ${idx + 1}`}
+                                allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share"
+                                allowFullScreen
+                              ></iframe>
+                            ) : (
+                              <a href={item.url} target="_blank" rel="noopener noreferrer" className="blog-gallery-video-fallback">
+                                <ExternalLink size={16} />
+                                <span>Watch video</span>
+                              </a>
+                            )}
+                          </div>
+                        );
+                      }
+                      return (
+                        <div className="blog-gallery-image" key={idx}>
+                          <img src={item.url} alt={`${selectedPost.title} — ${idx + 1}`} />
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : selectedPost.isVideo && selectedPost.sourceUrl ? (
                   <div className="blog-modal-video-wrapper" style={{ position: "relative", paddingBottom: "56.25%", height: 0, overflow: "hidden", borderRadius: "12px 12px 0 0", background: "#000" }}>
                     <iframe
                       src={`https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(selectedPost.sourceUrl)}&show_text=0&width=560`}
