@@ -7,6 +7,43 @@ export const dynamic = "force-dynamic";
 
 const uploadDir = path.join(process.cwd(), "public", "images", "portfolio");
 
+async function saveUploadedFile(imageFile) {
+  const safeName = (imageFile.name || "project.jpg").replace(/[^a-zA-Z0-9.-]/g, "_");
+  const byteData = await imageFile.arrayBuffer();
+  const buffer = Buffer.from(byteData);
+
+  // 1. Try uploading directly to Supabase Storage bucket 'blog-media'
+  try {
+    const storagePath = `portfolio/${Date.now()}-${safeName}`;
+    const { data: uploadData, error: uploadErr } = await supabase.storage
+      .from("blog-media")
+      .upload(storagePath, buffer, {
+        contentType: imageFile.type || "image/jpeg",
+        upsert: true
+      });
+
+    if (!uploadErr && uploadData) {
+      const { data: publicData } = supabase.storage
+        .from("blog-media")
+        .getPublicUrl(storagePath);
+      if (publicData?.publicUrl) {
+        return publicData.publicUrl;
+      }
+    }
+  } catch (err) {
+    console.warn("Supabase Storage upload fallback to disk:", err?.message);
+  }
+
+  // 2. Fallback to local filesystem
+  try {
+    await fs.mkdir(uploadDir, { recursive: true });
+  } catch (err) {}
+  const fileName = `${Date.now()}-${safeName}`;
+  const filePath = path.join(uploadDir, fileName);
+  await fs.writeFile(filePath, buffer);
+  return `/images/portfolio/${fileName}`;
+}
+
 // Fetch Projects
 export async function GET(req) {
   try {
@@ -34,7 +71,7 @@ export async function GET(req) {
   }
 }
 
-// Add Project with local file upload support
+// Add Project with file upload support
 export async function POST(req) {
   try {
     const passwordHeader = req.headers.get("x-admin-password");
@@ -60,19 +97,7 @@ export async function POST(req) {
 
     // Handle file upload
     if (imageFile && typeof imageFile !== "string" && imageFile.size > 0) {
-      try {
-        await fs.mkdir(uploadDir, { recursive: true });
-      } catch (err) {
-        // Ignore
-      }
-      const byteData = await imageFile.arrayBuffer();
-      const buffer = Buffer.from(byteData);
-      
-      const fileName = `${Date.now()}-${imageFile.name.replace(/[^a-zA-Z0-9.-]/g, "_")}`;
-      const filePath = path.join(uploadDir, fileName);
-      
-      await fs.writeFile(filePath, buffer);
-      finalImagePath = `/images/portfolio/${fileName}`;
+      finalImagePath = await saveUploadedFile(imageFile);
     } else if (imageUrl) {
       finalImagePath = imageUrl;
     } else {
@@ -159,15 +184,7 @@ export async function PUT(req) {
       const imageUrl = formData.get("imageUrl");
 
       if (imageFile && typeof imageFile !== "string" && imageFile.size > 0) {
-        try {
-          await fs.mkdir(uploadDir, { recursive: true });
-        } catch (err) {}
-        const byteData = await imageFile.arrayBuffer();
-        const buffer = Buffer.from(byteData);
-        const fileName = `${Date.now()}-${imageFile.name.replace(/[^a-zA-Z0-9.-]/g, "_")}`;
-        const filePath = path.join(uploadDir, fileName);
-        await fs.writeFile(filePath, buffer);
-        image = `/images/portfolio/${fileName}`;
+        image = await saveUploadedFile(imageFile);
       } else if (imageUrl) {
         image = imageUrl;
       }

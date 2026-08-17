@@ -1193,10 +1193,20 @@ export default function AdminLeads() {
                           <td>
                             <div className="portfolio-thumbnail">
                               {proj.image ? (
-                                <img src={proj.image} alt={proj.title} />
-                              ) : (
-                                <ImageIcon size={20} className="placeholder-icon" />
-                              )}
+                                <img 
+                                  src={proj.image} 
+                                  alt={proj.title} 
+                                  onError={(e) => {
+                                    e.target.style.display = 'none';
+                                    if (e.target.nextSibling) e.target.nextSibling.style.display = 'flex';
+                                  }} 
+                                />
+                              ) : null}
+                              <ImageIcon 
+                                size={20} 
+                                className="placeholder-icon" 
+                                style={{ display: proj.image ? 'none' : 'flex' }} 
+                              />
                             </div>
                           </td>
                           <td>

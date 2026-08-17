@@ -123,7 +123,15 @@ export default function PortfolioPage() {
                     onClick={() => setSelectedProject(project)}
                   >
                     <div className="portfolio-img-container">
-                      <img src={project.image} alt={project.title} className="portfolio-img" />
+                      <img 
+                        src={project.image} 
+                        alt={project.title} 
+                        className="portfolio-img" 
+                        onError={(e) => {
+                          e.target.onerror = null;
+                          e.target.src = '/images/services/flooring_default.png';
+                        }}
+                      />
                       <div className="portfolio-hover-overlay">
                         <Maximize2 size={20} className="zoom-icon" />
                         <span className="hover-view-text">View Details</span>
@@ -171,7 +179,14 @@ export default function PortfolioPage() {
 
               <div className="lightbox-grid">
                 <div className="lightbox-image-wrapper">
-                  <img src={selectedProject.image} alt={selectedProject.title} />
+                  <img 
+                    src={selectedProject.image} 
+                    alt={selectedProject.title} 
+                    onError={(e) => {
+                      e.target.onerror = null;
+                      e.target.src = '/images/services/flooring_default.png';
+                    }}
+                  />
                 </div>
                 <div className="lightbox-details-wrapper">
                   <div className="lightbox-meta-badges">
