@@ -110,7 +110,7 @@ export async function POST(req) {
   }
 }
 
-// Update Project (e.g. status)
+// Update Project (e.g. status, title, category, description, image)
 export async function PUT(req) {
   try {
     const passwordHeader = req.headers.get("x-admin-password");
@@ -120,18 +120,52 @@ export async function PUT(req) {
       return Response.json({ message: "Unauthorized access" }, { status: 401 });
     }
 
-    const body = await req.json();
-    const { id, status, title, category, description } = body;
+    const contentType = req.headers.get("content-type") || "";
+    let id, status, title, category, description, image;
+
+    if (contentType.includes("multipart/form-data")) {
+      const formData = await req.formData();
+      id = formData.get("id");
+      status = formData.get("status");
+      title = formData.get("title");
+      category = formData.get("category");
+      description = formData.get("description");
+      const imageFile = formData.get("imageFile");
+      const imageUrl = formData.get("imageUrl");
+
+      if (imageFile && typeof imageFile !== "string" && imageFile.size > 0) {
+        try {
+          await fs.mkdir(uploadDir, { recursive: true });
+        } catch (err) {}
+        const byteData = await imageFile.arrayBuffer();
+        const buffer = Buffer.from(byteData);
+        const fileName = `${Date.now()}-${imageFile.name.replace(/[^a-zA-Z0-9.-]/g, "_")}`;
+        const filePath = path.join(uploadDir, fileName);
+        await fs.writeFile(filePath, buffer);
+        image = `/images/portfolio/${fileName}`;
+      } else if (imageUrl) {
+        image = imageUrl;
+      }
+    } else {
+      const body = await req.json();
+      id = body.id;
+      status = body.status;
+      title = body.title;
+      category = body.category;
+      description = body.description;
+      image = body.image;
+    }
 
     if (!id) {
       return Response.json({ message: "Missing project ID" }, { status: 400 });
     }
 
     const updatePayload = {};
-    if (status !== undefined) updatePayload.status = status;
-    if (title !== undefined) updatePayload.title = title;
-    if (category !== undefined) updatePayload.category = category;
-    if (description !== undefined) updatePayload.description = description;
+    if (status !== undefined && status !== null) updatePayload.status = status;
+    if (title !== undefined && title !== null) updatePayload.title = title;
+    if (category !== undefined && category !== null) updatePayload.category = category;
+    if (description !== undefined && description !== null) updatePayload.description = description;
+    if (image !== undefined && image !== null && image !== "") updatePayload.image = image;
 
     const { data: updatedProject, error } = await supabase
       .from("portfolio_projects")

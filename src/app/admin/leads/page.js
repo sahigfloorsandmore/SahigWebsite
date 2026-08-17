@@ -37,6 +37,10 @@ export default function AdminLeads() {
   const [addingProject, setAddingProject] = useState(false);
   const [projectSuccess, setProjectSuccess] = useState("");
 
+  const [editingProject, setEditingProject] = useState(null);
+  const [editFile, setEditFile] = useState(null);
+  const [savingEditProject, setSavingEditProject] = useState(false);
+
   // Categories Settings States
   const [categories, setCategories] = useState([]);
   const [newCategoryText, setNewCategoryText] = useState("");
@@ -335,6 +339,56 @@ export default function AdminLeads() {
     } catch (err) {
       console.error("Update project status error:", err);
       alert("Error updating project status.");
+    }
+  };
+
+  const handleUpdateProject = async (e) => {
+    e.preventDefault();
+    if (!editingProject) return;
+    setSavingEditProject(true);
+    const pw = sessionStorage.getItem("adminPassword");
+
+    try {
+      let res;
+      if (editFile) {
+        const formData = new FormData();
+        formData.append("id", editingProject.id);
+        formData.append("title", editingProject.title);
+        formData.append("category", editingProject.category);
+        formData.append("description", editingProject.description);
+        formData.append("status", editingProject.status || "Completed");
+        formData.append("imageFile", editFile);
+
+        res = await fetch("/api/portfolio", {
+          method: "PUT",
+          headers: { "x-admin-password": pw },
+          body: formData
+        });
+      } else {
+        res = await fetch("/api/portfolio", {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+            "x-admin-password": pw
+          },
+          body: JSON.stringify(editingProject)
+        });
+      }
+
+      if (res.ok) {
+        const data = await res.json();
+        setPortfolio((prev) => prev.map((p) => (p.id === editingProject.id ? data.project : p)));
+        setEditingProject(null);
+        setEditFile(null);
+      } else {
+        const err = await res.json();
+        alert(err.message || "Failed to update project.");
+      }
+    } catch (err) {
+      console.error("Update project error:", err);
+      alert("Error saving project edits.");
+    } finally {
+      setSavingEditProject(false);
     }
   };
 
@@ -1167,13 +1221,23 @@ export default function AdminLeads() {
                             </div>
                           </td>
                           <td>
-                            <button 
-                              onClick={() => handleDeleteProject(proj.id)} 
-                              className="btn-delete-project"
-                              title="Delete Project"
-                            >
-                              <Trash2 size={16} />
-                            </button>
+                            <div style={{ display: 'flex', gap: '8px' }}>
+                              <button 
+                                onClick={() => setEditingProject({ ...proj })} 
+                                className="btn-control-icon"
+                                style={{ padding: '6px', borderRadius: '4px', background: 'rgba(255,255,255,0.05)', color: 'var(--color-accent)', border: '1px solid rgba(255,255,255,0.1)' }}
+                                title="Edit Project"
+                              >
+                                <Edit size={15} />
+                              </button>
+                              <button 
+                                onClick={() => handleDeleteProject(proj.id)} 
+                                className="btn-delete-project"
+                                title="Delete Project"
+                              >
+                                <Trash2 size={16} />
+                              </button>
+                            </div>
                           </td>
                         </tr>
                       ))}
@@ -1184,6 +1248,95 @@ export default function AdminLeads() {
             </div>
 
           </div>
+
+          {/* Edit Project Modal */}
+          {editingProject && (
+            <div className="lightbox-overlay" style={{ zIndex: 2000 }}>
+              <div className="lightbox-content glass-panel" style={{ maxWidth: '600px', padding: '30px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+                  <h3 style={{ margin: 0, color: '#fff' }}>Edit Portfolio Project</h3>
+                  <button className="btn-tag-delete" onClick={() => { setEditingProject(null); setEditFile(null); }}>
+                    <X size={18} />
+                  </button>
+                </div>
+
+                <form onSubmit={handleUpdateProject} className="project-form">
+                  <div className="form-group">
+                    <label>Project Title</label>
+                    <input 
+                      type="text" 
+                      required 
+                      value={editingProject.title}
+                      onChange={(e) => setEditingProject(prev => ({ ...prev, title: e.target.value }))}
+                      className="form-input"
+                    />
+                  </div>
+
+                  <div className="form-group">
+                    <label>Category</label>
+                    <select 
+                      value={editingProject.category}
+                      onChange={(e) => setEditingProject(prev => ({ ...prev, category: e.target.value }))}
+                      className="form-select"
+                    >
+                      {categories.map((cat, idx) => (
+                        <option key={idx} value={cat}>{cat}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="form-group">
+                    <label>Status</label>
+                    <select 
+                      value={editingProject.status || "Completed"}
+                      onChange={(e) => setEditingProject(prev => ({ ...prev, status: e.target.value }))}
+                      className="form-select"
+                    >
+                      <option value="Completed">Completed</option>
+                      <option value="Ongoing">Ongoing</option>
+                    </select>
+                  </div>
+
+                  <div className="form-group">
+                    <label>Project Description</label>
+                    <textarea 
+                      required 
+                      rows="4"
+                      value={editingProject.description}
+                      onChange={(e) => setEditingProject(prev => ({ ...prev, description: e.target.value }))}
+                      className="form-textarea"
+                    ></textarea>
+                  </div>
+
+                  <div className="form-group">
+                    <label>Replace Image (Optional)</label>
+                    <input 
+                      type="file" 
+                      accept="image/*"
+                      onChange={(e) => {
+                        if (e.target.files && e.target.files[0]) {
+                          setEditFile(e.target.files[0]);
+                        }
+                      }}
+                      className="settings-input-field"
+                    />
+                    {editingProject.image && (
+                      <small style={{ color: '#888', display: 'block', marginTop: '6px' }}>Current: {editingProject.image}</small>
+                    )}
+                  </div>
+
+                  <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end', marginTop: '20px' }}>
+                    <button type="button" className="btn post-btn-ghost" onClick={() => { setEditingProject(null); setEditFile(null); }}>
+                      Cancel
+                    </button>
+                    <button type="submit" className="btn btn-project-add" disabled={savingEditProject}>
+                      {savingEditProject ? "Saving..." : "Save Changes"}
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          )}
         </motion.div>
       )}
 
