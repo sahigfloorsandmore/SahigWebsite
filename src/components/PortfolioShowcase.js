@@ -28,19 +28,17 @@ export default function PortfolioShowcase() {
     fetchShowcaseProjects();
   }, []);
 
-  // Determine showcased projects: use admin featured items, or randomly pick 3-6 projects
+  // Determine showcased projects deterministically (prevents hydration mismatch)
   const showcasedProjects = useMemo(() => {
     if (!projects || projects.length === 0) return [];
     
     const featuredItems = projects.filter((p) => p.featured);
-    if (featuredItems.length >= 3) {
+    if (featuredItems.length > 0) {
       return featuredItems.slice(0, 6);
     }
 
-    // Fallback: shuffle and pick up to 6 curated projects
-    const copy = [...projects];
-    const seededShuffle = copy.sort(() => 0.5 - Math.random());
-    return seededShuffle.slice(0, 6);
+    // Deterministic fallback: slice top 6 projects
+    return projects.slice(0, 6);
   }, [projects]);
 
   if (loading) {
