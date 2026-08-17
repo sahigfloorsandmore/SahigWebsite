@@ -1234,3 +1234,31 @@
   box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
 }
 
+.btn-featured-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #a0a0a0;
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 0.78rem;
+  font-weight: 500;
+  cursor: pointer;
+  font-family: var(--font-heading), sans-serif;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.btn-featured-toggle:hover {
+  background: rgba(196, 139, 94, 0.1);
+  border-color: rgba(196, 139, 94, 0.4);
+  color: var(--color-accent);
+}
+
+.btn-featured-toggle.active {
+  background: rgba(196, 139, 94, 0.12);
+  border-color: rgba(196, 139, 94, 0.4);
+  color: var(--color-accent);
+}
