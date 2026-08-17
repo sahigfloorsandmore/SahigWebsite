@@ -1252,8 +1252,8 @@ export default function AdminLeads() {
 
           {/* Edit Project Modal */}
           {editingProject && (
-            <div className="lightbox-overlay" style={{ zIndex: 2000 }}>
-              <div className="lightbox-content glass-panel" style={{ maxWidth: '600px', padding: '30px' }}>
+            <div className="admin-modal-overlay">
+              <div className="admin-modal-content glass-panel">
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
                   <h3 style={{ margin: 0, color: '#fff' }}>Edit Portfolio Project</h3>
                   <button className="btn-tag-delete" onClick={() => { setEditingProject(null); setEditFile(null); }}>
