@@ -61,6 +61,7 @@ export async function GET(req) {
       description: p.description,
       image: p.image,
       status: p.status || "Completed",
+      featured: Boolean(p.featured),
       createdAt: p.created_at
     }));
 
@@ -86,6 +87,7 @@ export async function POST(req) {
     const category = formData.get("category");
     const description = formData.get("description");
     const status = formData.get("status") || "Completed";
+    const featured = formData.get("featured") === "true" || formData.get("featured") === true;
     const imageFile = formData.get("imageFile"); // file object
     const imageUrl = formData.get("imageUrl"); // fallback URL string
 
@@ -114,7 +116,8 @@ export async function POST(req) {
         category,
         description,
         image: finalImagePath,
-        status
+        status,
+        featured
       })
       .select()
       .maybeSingle();
@@ -123,6 +126,7 @@ export async function POST(req) {
     error = resInsert.error;
 
     if (error && (error.message || "").toLowerCase().includes("status")) {
+      delete error.message;
       const resFallback = await supabase
         .from("portfolio_projects")
         .insert({
@@ -150,6 +154,7 @@ export async function POST(req) {
       description: newProject.description,
       image: newProject.image,
       status: newProject.status || status,
+      featured: Boolean(newProject.featured ?? featured),
       createdAt: newProject.created_at
     };
 
@@ -160,7 +165,7 @@ export async function POST(req) {
   }
 }
 
-// Update Project (e.g. status, title, category, description, image)
+// Update Project (e.g. status, featured, title, category, description, image)
 export async function PUT(req) {
   try {
     const passwordHeader = req.headers.get("x-admin-password");
@@ -171,12 +176,15 @@ export async function PUT(req) {
     }
 
     const contentType = req.headers.get("content-type") || "";
-    let id, status, title, category, description, image;
+    let id, status, featured, title, category, description, image;
 
     if (contentType.includes("multipart/form-data")) {
       const formData = await req.formData();
       id = formData.get("id");
       status = formData.get("status");
+      if (formData.has("featured")) {
+        featured = formData.get("featured") === "true" || formData.get("featured") === true;
+      }
       title = formData.get("title");
       category = formData.get("category");
       description = formData.get("description");
@@ -192,6 +200,7 @@ export async function PUT(req) {
       const body = await req.json();
       id = body.id;
       status = body.status;
+      featured = body.featured;
       title = body.title;
       category = body.category;
       description = body.description;
@@ -206,6 +215,7 @@ export async function PUT(req) {
 
     const updatePayload = {};
     if (status !== undefined && status !== null) updatePayload.status = status;
+    if (featured !== undefined && featured !== null) updatePayload.featured = Boolean(featured);
     if (title !== undefined && title !== null) updatePayload.title = title;
     if (category !== undefined && category !== null) updatePayload.category = category;
     if (description !== undefined && description !== null) updatePayload.description = description;
@@ -236,10 +246,11 @@ export async function PUT(req) {
         error = attempt2.error;
       }
 
-      // Handle missing 'status' column gracefully without throwing 500
-      if (error && (error.message || "").toLowerCase().includes("status")) {
+      // Handle missing 'status' or 'featured' column gracefully
+      if (error && (error.message || "").toLowerCase().match(/(status|featured)/)) {
         delete updatePayload.status;
-        error = null; // Clear error since missing column is handled
+        delete updatePayload.featured;
+        error = null;
 
         if (Object.keys(updatePayload).length > 0) {
           const attemptFallback = await supabase
@@ -249,7 +260,11 @@ export async function PUT(req) {
             .select()
             .maybeSingle();
           if (attemptFallback.data) {
-            updatedProject = { ...attemptFallback.data, status: status || "Completed" };
+            updatedProject = {
+              ...attemptFallback.data,
+              status: status || "Completed",
+              featured: featured !== undefined ? Boolean(featured) : false
+            };
           }
         }
         
@@ -260,7 +275,11 @@ export async function PUT(req) {
             .or(`id.eq.${targetId},id.eq.${id}`)
             .maybeSingle();
           if (fetchRes.data) {
-            updatedProject = { ...fetchRes.data, status: status || "Completed" };
+            updatedProject = {
+              ...fetchRes.data,
+              status: status || "Completed",
+              featured: featured !== undefined ? Boolean(featured) : false
+            };
           }
         }
       }
@@ -271,7 +290,7 @@ export async function PUT(req) {
         .or(`id.eq.${targetId},id.eq.${id}`)
         .maybeSingle();
       if (fetchRes.data) {
-        updatedProject = { ...fetchRes.data, status: status || "Completed" };
+        updatedProject = { ...fetchRes.data, status: status || "Completed", featured: Boolean(featured) };
       }
     }
 
@@ -282,7 +301,7 @@ export async function PUT(req) {
         .or(`id.eq.${targetId},id.eq.${id}`)
         .maybeSingle();
       if (fetchDirect.data) {
-        updatedProject = { ...fetchDirect.data, status: status || "Completed" };
+        updatedProject = { ...fetchDirect.data, status: status || "Completed", featured: Boolean(featured) };
       } else {
         // Safe fallback object for UI consistency
         updatedProject = {
@@ -291,7 +310,8 @@ export async function PUT(req) {
           category: category || "Flooring",
           description: description || "",
           image: image || "",
-          status: status || "Completed"
+          status: status || "Completed",
+          featured: Boolean(featured)
         };
       }
     }
@@ -303,6 +323,7 @@ export async function PUT(req) {
       description: updatedProject.description || description || "",
       image: updatedProject.image || image || "",
       status: updatedProject.status || status || "Completed",
+      featured: featured !== undefined ? Boolean(featured) : Boolean(updatedProject.featured),
       createdAt: updatedProject.created_at || new Date().toISOString()
     };
 

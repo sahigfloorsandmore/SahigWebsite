@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Lock, LogOut, Download, RefreshCw, Phone, Mail, Clock, CheckCircle, FileText, ChevronDown, Plus, Trash2, X, Activity, Settings, Newspaper, Edit, Link2, Image as ImageIcon, Film } from "lucide-react";
+import { Lock, LogOut, Download, RefreshCw, Phone, Mail, Clock, CheckCircle, FileText, ChevronDown, Plus, Trash2, X, Activity, Settings, Newspaper, Edit, Link2, Image as ImageIcon, Film, Star } from "lucide-react";
 import { supabaseBrowser, BLOG_MEDIA_BUCKET } from "@/lib/supabase-browser";
 import "./admin.css";
 
@@ -31,7 +31,8 @@ export default function AdminLeads() {
     category: "",
     description: "",
     imageUrl: "",
-    status: "Completed"
+    status: "Completed",
+    featured: false
   });
   const [projectFile, setProjectFile] = useState(null);
   const [addingProject, setAddingProject] = useState(false);
@@ -273,6 +274,7 @@ export default function AdminLeads() {
     formData.append("category", newProject.category);
     formData.append("description", newProject.description);
     formData.append("status", newProject.status || "Completed");
+    formData.append("featured", newProject.featured ? "true" : "false");
 
     if (projectFile) {
       formData.append("imageFile", projectFile);
@@ -296,7 +298,7 @@ export default function AdminLeads() {
       if (res.ok) {
         const data = await res.json();
         setPortfolio((prev) => [data.project, ...prev]);
-        setNewProject({ title: "", category: categories[0] || "Flooring", description: "", imageUrl: "", status: "Completed" });
+        setNewProject({ title: "", category: categories[0] || "Flooring", description: "", imageUrl: "", status: "Completed", featured: false });
         setProjectFile(null);
         
         // Reset file input element
@@ -343,6 +345,33 @@ export default function AdminLeads() {
     }
   };
 
+  const handleProjectFeaturedToggle = async (projectId, currentFeatured) => {
+    const pw = sessionStorage.getItem("adminPassword");
+    const newFeatured = !currentFeatured;
+    try {
+      const res = await fetch("/api/portfolio", {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          "x-admin-password": pw
+        },
+        body: JSON.stringify({ id: projectId, featured: newFeatured })
+      });
+
+      if (res.ok) {
+        setPortfolio((prev) =>
+          prev.map((p) => (p.id === projectId ? { ...p, featured: newFeatured } : p))
+        );
+      } else {
+        const errData = await res.json().catch(() => ({}));
+        alert(errData.message || "Failed to update featured status.");
+      }
+    } catch (err) {
+      console.error("Toggle featured error:", err);
+      alert("Error updating featured status.");
+    }
+  };
+
   const handleUpdateProject = async (e) => {
     e.preventDefault();
     if (!editingProject) return;
@@ -358,6 +387,7 @@ export default function AdminLeads() {
         formData.append("category", editingProject.category);
         formData.append("description", editingProject.description);
         formData.append("status", editingProject.status || "Completed");
+        formData.append("featured", editingProject.featured ? "true" : "false");
         formData.append("imageFile", editFile);
 
         res = await fetch("/api/portfolio", {
@@ -1071,6 +1101,20 @@ export default function AdminLeads() {
                   </div>
 
                   <div className="form-group">
+                    <label className="post-toggle" style={{ margin: 0, cursor: 'pointer' }}>
+                      <input 
+                        type="checkbox" 
+                        checked={newProject.featured}
+                        onChange={(e) => setNewProject(prev => ({ ...prev, featured: e.target.checked }))}
+                      />
+                      <span style={{ color: '#fff', fontSize: '0.88rem' }}>
+                        Feature on Homepage
+                        <small style={{ display: 'block', color: '#888', fontSize: '0.75rem' }}>Showcase this project on the main landing page.</small>
+                      </span>
+                    </label>
+                  </div>
+
+                  <div className="form-group">
                     <label htmlFor="projectDesc">Project Description</label>
                     <textarea 
                       id="projectDesc" 
@@ -1235,6 +1279,16 @@ export default function AdminLeads() {
                             <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
                               <button 
                                 type="button"
+                                onClick={() => handleProjectFeaturedToggle(proj.id, proj.featured)}
+                                className={`btn-featured-toggle ${proj.featured ? 'active' : ''}`}
+                                title={proj.featured ? "Featured on Homepage (Click to unfeature)" : "Click to Feature on Homepage"}
+                              >
+                                <Star size={13} fill={proj.featured ? "#c48b5e" : "none"} color={proj.featured ? "#c48b5e" : "#a0a0a0"} />
+                                <span>{proj.featured ? "Featured" : "Feature"}</span>
+                              </button>
+
+                              <button 
+                                type="button"
                                 onClick={() => setEditingProject({ ...proj })} 
                                 className="btn-edit-project"
                                 title="Edit Project Details"
@@ -1309,6 +1363,20 @@ export default function AdminLeads() {
                       <option value="Completed">Completed</option>
                       <option value="Ongoing">Ongoing</option>
                     </select>
+                  </div>
+
+                  <div className="form-group">
+                    <label className="post-toggle" style={{ margin: 0, cursor: 'pointer' }}>
+                      <input 
+                        type="checkbox" 
+                        checked={editingProject.featured || false}
+                        onChange={(e) => setEditingProject(prev => ({ ...prev, featured: e.target.checked }))}
+                      />
+                      <span style={{ color: '#fff', fontSize: '0.88rem' }}>
+                        Feature on Homepage
+                        <small style={{ display: 'block', color: '#888', fontSize: '0.75rem' }}>Showcase this project on the main landing page.</small>
+                      </span>
+                    </label>
                   </div>
 
                   <div className="form-group">
