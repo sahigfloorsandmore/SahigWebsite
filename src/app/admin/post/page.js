@@ -13,6 +13,7 @@ const EMPTY_DRAFT = {
   excerpt: "",
   content: "",
   category: "",
+  status: "Completed",
   galleryDescription: ""
 };
 
@@ -242,6 +243,7 @@ export default function AdminPost() {
         form.append("title", draft.title);
         form.append("category", draft.category || categories[0] || "Flooring");
         form.append("description", draft.galleryDescription || draft.excerpt);
+        form.append("status", draft.status || "Completed");
         form.append("imageUrl", photos[0].url);
 
         const res = await fetch("/api/portfolio", {
@@ -418,6 +420,17 @@ export default function AdminPost() {
                   onChange={(e) => updateDraft("category", e.target.value)}
                 />
               )}
+            </label>
+
+            <label className="post-field">
+              <span>Project Status (Gallery)</span>
+              <select
+                value={draft.status || "Completed"}
+                onChange={(e) => updateDraft("status", e.target.value)}
+              >
+                <option value="Completed">Completed</option>
+                <option value="Ongoing">Ongoing</option>
+              </select>
             </label>
 
             <label className="post-field">

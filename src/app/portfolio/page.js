@@ -129,6 +129,10 @@ export default function PortfolioPage() {
                         <span className="hover-view-text">View Details</span>
                       </div>
                       <span className="portfolio-card-category-badge">{project.category}</span>
+                      <span className={`portfolio-card-status-badge ${(project.status || 'Completed').toLowerCase()}`}>
+                        <span className="status-dot"></span>
+                        {project.status || 'Completed'}
+                      </span>
                     </div>
                     
                     <div className="portfolio-card-info">
@@ -170,10 +174,16 @@ export default function PortfolioPage() {
                   <img src={selectedProject.image} alt={selectedProject.title} />
                 </div>
                 <div className="lightbox-details-wrapper">
-                  <span className="lightbox-category-badge">
-                    <Tag size={12} />
-                    <span>{selectedProject.category}</span>
-                  </span>
+                  <div className="lightbox-meta-badges">
+                    <span className="lightbox-category-badge">
+                      <Tag size={12} />
+                      <span>{selectedProject.category}</span>
+                    </span>
+                    <span className={`lightbox-status-badge ${(selectedProject.status || 'Completed').toLowerCase()}`}>
+                      <span className="status-dot"></span>
+                      <span>{selectedProject.status || 'Completed'} Project</span>
+                    </span>
+                  </div>
                   <h2>{selectedProject.title}</h2>
                   <div className="lightbox-divider"></div>
                   <h3>Project Overview</h3>

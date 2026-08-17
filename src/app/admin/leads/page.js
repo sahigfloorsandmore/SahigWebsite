@@ -30,7 +30,8 @@ export default function AdminLeads() {
     title: "",
     category: "",
     description: "",
-    imageUrl: ""
+    imageUrl: "",
+    status: "Completed"
   });
   const [projectFile, setProjectFile] = useState(null);
   const [addingProject, setAddingProject] = useState(false);
@@ -267,6 +268,7 @@ export default function AdminLeads() {
     formData.append("title", newProject.title);
     formData.append("category", newProject.category);
     formData.append("description", newProject.description);
+    formData.append("status", newProject.status || "Completed");
 
     if (projectFile) {
       formData.append("imageFile", projectFile);
@@ -290,7 +292,7 @@ export default function AdminLeads() {
       if (res.ok) {
         const data = await res.json();
         setPortfolio((prev) => [data.project, ...prev]);
-        setNewProject({ title: "", category: "Flooring", description: "", imageUrl: "" });
+        setNewProject({ title: "", category: categories[0] || "Flooring", description: "", imageUrl: "", status: "Completed" });
         setProjectFile(null);
         
         // Reset file input element
@@ -308,6 +310,31 @@ export default function AdminLeads() {
       alert("Error saving project data.");
     } finally {
       setAddingProject(false);
+    }
+  };
+
+  const handleProjectStatusChange = async (projectId, newStatus) => {
+    const pw = sessionStorage.getItem("adminPassword");
+    try {
+      const res = await fetch("/api/portfolio", {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          "x-admin-password": pw
+        },
+        body: JSON.stringify({ id: projectId, status: newStatus })
+      });
+
+      if (res.ok) {
+        setPortfolio((prev) =>
+          prev.map((p) => (p.id === projectId ? { ...p, status: newStatus } : p))
+        );
+      } else {
+        alert("Failed to update project status.");
+      }
+    } catch (err) {
+      console.error("Update project status error:", err);
+      alert("Error updating project status.");
     }
   };
 
@@ -976,6 +1003,19 @@ export default function AdminLeads() {
                   </div>
 
                   <div className="form-group">
+                    <label htmlFor="projectStatus">Project Status</label>
+                    <select 
+                      id="projectStatus" 
+                      value={newProject.status}
+                      onChange={(e) => setNewProject(prev => ({ ...prev, status: e.target.value }))}
+                      className="form-select"
+                    >
+                      <option value="Completed">Completed</option>
+                      <option value="Ongoing">Ongoing</option>
+                    </select>
+                  </div>
+
+                  <div className="form-group">
                     <label htmlFor="projectDesc">Project Description</label>
                     <textarea 
                       id="projectDesc" 
@@ -1088,6 +1128,7 @@ export default function AdminLeads() {
                         <th>Preview</th>
                         <th>Project Details</th>
                         <th>Category</th>
+                        <th>Status</th>
                         <th>Action</th>
                       </tr>
                     </thead>
@@ -1111,6 +1152,19 @@ export default function AdminLeads() {
                           </td>
                           <td>
                             <span className="service-badge">{proj.category}</span>
+                          </td>
+                          <td>
+                            <div className="status-dropdown-wrapper">
+                              <select
+                                value={proj.status || "Completed"}
+                                onChange={(e) => handleProjectStatusChange(proj.id, e.target.value)}
+                                className={`status-select ${(proj.status || "Completed").toLowerCase()}`}
+                              >
+                                <option value="Completed">Completed</option>
+                                <option value="Ongoing">Ongoing</option>
+                              </select>
+                              <ChevronDown size={12} className="select-arrow" />
+                            </div>
                           </td>
                           <td>
                             <button 

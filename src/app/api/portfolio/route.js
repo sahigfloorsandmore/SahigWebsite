@@ -23,6 +23,7 @@ export async function GET(req) {
       category: p.category,
       description: p.description,
       image: p.image,
+      status: p.status || "Completed",
       createdAt: p.created_at
     }));
 
@@ -47,6 +48,7 @@ export async function POST(req) {
     const title = formData.get("title");
     const category = formData.get("category");
     const description = formData.get("description");
+    const status = formData.get("status") || "Completed";
     const imageFile = formData.get("imageFile"); // file object
     const imageUrl = formData.get("imageUrl"); // fallback URL string
 
@@ -83,7 +85,8 @@ export async function POST(req) {
         title,
         category,
         description,
-        image: finalImagePath
+        image: finalImagePath,
+        status
       })
       .select()
       .single();
@@ -96,6 +99,7 @@ export async function POST(req) {
       category: newProject.category,
       description: newProject.description,
       image: newProject.image,
+      status: newProject.status || status,
       createdAt: newProject.created_at
     };
 
@@ -103,6 +107,55 @@ export async function POST(req) {
   } catch (error) {
     console.error("Portfolio POST Error:", error);
     return Response.json({ message: "Internal server error" }, { status: 500 });
+  }
+}
+
+// Update Project (e.g. status)
+export async function PUT(req) {
+  try {
+    const passwordHeader = req.headers.get("x-admin-password");
+    const configuredPassword = process.env.ADMIN_PASSWORD || "sahigadmin";
+
+    if (passwordHeader !== configuredPassword) {
+      return Response.json({ message: "Unauthorized access" }, { status: 401 });
+    }
+
+    const body = await req.json();
+    const { id, status, title, category, description } = body;
+
+    if (!id) {
+      return Response.json({ message: "Missing project ID" }, { status: 400 });
+    }
+
+    const updatePayload = {};
+    if (status !== undefined) updatePayload.status = status;
+    if (title !== undefined) updatePayload.title = title;
+    if (category !== undefined) updatePayload.category = category;
+    if (description !== undefined) updatePayload.description = description;
+
+    const { data: updatedProject, error } = await supabase
+      .from("portfolio_projects")
+      .update(updatePayload)
+      .eq("id", id)
+      .select()
+      .single();
+
+    if (error) throw error;
+
+    const mapped = {
+      id: updatedProject.id,
+      title: updatedProject.title,
+      category: updatedProject.category,
+      description: updatedProject.description,
+      image: updatedProject.image,
+      status: updatedProject.status || "Completed",
+      createdAt: updatedProject.created_at
+    };
+
+    return Response.json({ success: true, project: mapped });
+  } catch (error) {
+    console.error("Portfolio PUT Error:", error);
+    return Response.json({ message: "Failed to update project" }, { status: 500 });
   }
 }
 
