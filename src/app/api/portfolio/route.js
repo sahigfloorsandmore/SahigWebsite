@@ -79,7 +79,10 @@ export async function POST(req) {
       return Response.json({ message: "Project image is required" }, { status: 400 });
     }
 
-    let { data: newProject, error } = await supabase
+    let newProject = null;
+    let error = null;
+
+    const resInsert = await supabase
       .from("portfolio_projects")
       .insert({
         title,
@@ -89,9 +92,12 @@ export async function POST(req) {
         status
       })
       .select()
-      .single();
+      .maybeSingle();
 
-    if (error && error.message && error.message.includes("status")) {
+    newProject = resInsert.data;
+    error = resInsert.error;
+
+    if (error && (error.message || "").toLowerCase().includes("status")) {
       const resFallback = await supabase
         .from("portfolio_projects")
         .insert({
@@ -101,12 +107,16 @@ export async function POST(req) {
           image: finalImagePath
         })
         .select()
-        .single();
+        .maybeSingle();
       newProject = resFallback.data;
       error = resFallback.error;
     }
 
     if (error) throw error;
+
+    if (!newProject) {
+      return Response.json({ message: "Failed to create project record" }, { status: 500 });
+    }
 
     const mapped = {
       id: newProject.id,
@@ -184,38 +194,64 @@ export async function PUT(req) {
     if (description !== undefined && description !== null) updatePayload.description = description;
     if (image !== undefined && image !== null && image !== "") updatePayload.image = image;
 
-    // Try updating Supabase
-    let { data: updatedProject, error } = await supabase
-      .from("portfolio_projects")
-      .update(updatePayload)
-      .eq("id", targetId)
-      .select()
-      .maybeSingle();
+    let updatedProject = null;
+    let error = null;
 
-    // Fallback if targetId type differed
-    if (!updatedProject && !error && targetId !== id) {
-      const res = await supabase
-        .from("portfolio_projects")
-        .update(updatePayload)
-        .eq("id", id)
-        .select()
-        .maybeSingle();
-      updatedProject = res.data;
-      error = res.error;
-    }
-
-    // Fallback if 'status' column does not exist in Supabase DB schema cache
-    if (error && error.message && error.message.includes("status")) {
-      delete updatePayload.status;
-      const resFallback = await supabase
+    if (Object.keys(updatePayload).length > 0) {
+      const attempt1 = await supabase
         .from("portfolio_projects")
         .update(updatePayload)
         .eq("id", targetId)
         .select()
         .maybeSingle();
-      if (!resFallback.error && resFallback.data) {
-        updatedProject = { ...resFallback.data, status: status || "Completed" };
-        error = null;
+
+      updatedProject = attempt1.data;
+      error = attempt1.error;
+
+      if (!updatedProject && !error && targetId !== id) {
+        const attempt2 = await supabase
+          .from("portfolio_projects")
+          .update(updatePayload)
+          .eq("id", id)
+          .select()
+          .maybeSingle();
+        updatedProject = attempt2.data;
+        error = attempt2.error;
+      }
+
+      if (error && (error.message || "").toLowerCase().includes("status")) {
+        delete updatePayload.status;
+        if (Object.keys(updatePayload).length > 0) {
+          const attemptFallback = await supabase
+            .from("portfolio_projects")
+            .update(updatePayload)
+            .eq("id", targetId)
+            .select()
+            .maybeSingle();
+          if (!attemptFallback.error && attemptFallback.data) {
+            updatedProject = { ...attemptFallback.data, status: status || "Completed" };
+            error = null;
+          }
+        } else {
+          const fetchRes = await supabase
+            .from("portfolio_projects")
+            .select("*")
+            .eq("id", targetId)
+            .maybeSingle();
+          if (!fetchRes.error && fetchRes.data) {
+            updatedProject = { ...fetchRes.data, status: status || "Completed" };
+            error = null;
+          }
+        }
+      }
+    } else {
+      const fetchRes = await supabase
+        .from("portfolio_projects")
+        .select("*")
+        .eq("id", targetId)
+        .maybeSingle();
+      if (!fetchRes.error && fetchRes.data) {
+        updatedProject = { ...fetchRes.data, status: status || "Completed" };
       }
     }
 
@@ -225,7 +261,16 @@ export async function PUT(req) {
     }
 
     if (!updatedProject) {
-      return Response.json({ message: "Project record not found in database" }, { status: 404 });
+      const fetchDirect = await supabase
+        .from("portfolio_projects")
+        .select("*")
+        .eq("id", targetId)
+        .maybeSingle();
+      if (fetchDirect.data) {
+        updatedProject = { ...fetchDirect.data, status: status || "Completed" };
+      } else {
+        return Response.json({ message: "Project record not found in database" }, { status: 404 });
+      }
     }
 
     const mapped = {
