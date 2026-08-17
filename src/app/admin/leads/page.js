@@ -1222,21 +1222,24 @@ export default function AdminLeads() {
                             </div>
                           </td>
                           <td>
-                            <div style={{ display: 'flex', gap: '8px' }}>
+                            <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
                               <button 
+                                type="button"
                                 onClick={() => setEditingProject({ ...proj })} 
-                                className="btn-control-icon"
-                                style={{ padding: '6px', borderRadius: '4px', background: 'rgba(255,255,255,0.05)', color: 'var(--color-accent)', border: '1px solid rgba(255,255,255,0.1)' }}
-                                title="Edit Project"
+                                className="btn-edit-project"
+                                title="Edit Project Details"
                               >
-                                <Edit size={15} />
+                                <Edit size={14} />
+                                <span>Edit</span>
                               </button>
                               <button 
+                                type="button"
                                 onClick={() => handleDeleteProject(proj.id)} 
                                 className="btn-delete-project"
                                 title="Delete Project"
                               >
-                                <Trash2 size={16} />
+                                <Trash2 size={14} />
+                                <span>Delete</span>
                               </button>
                             </div>
                           </td>

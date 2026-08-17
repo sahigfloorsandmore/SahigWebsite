@@ -1188,3 +1188,49 @@
   box-shadow: 0 40px 100px rgba(0, 0, 0, 0.8);
 }
 
+.btn-edit-project {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(196, 139, 94, 0.15);
+  border: 1px solid rgba(196, 139, 94, 0.35);
+  color: var(--color-accent);
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 0.78rem;
+  font-weight: 500;
+  cursor: pointer;
+  font-family: var(--font-heading), sans-serif;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.btn-edit-project:hover {
+  background: var(--color-accent);
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(196, 139, 94, 0.3);
+}
+
+.btn-delete-project {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(239, 68, 68, 0.12);
+  border: 1px solid rgba(239, 68, 68, 0.3);
+  color: #ef4444;
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 0.78rem;
+  font-weight: 500;
+  cursor: pointer;
+  font-family: var(--font-heading), sans-serif;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.btn-delete-project:hover {
+  background: #ef4444;
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
+}
+
