@@ -334,7 +334,8 @@ export default function AdminLeads() {
           prev.map((p) => (p.id === projectId ? { ...p, status: newStatus } : p))
         );
       } else {
-        alert("Failed to update project status.");
+        const errData = await res.json().catch(() => ({}));
+        alert(errData.message || "Failed to update project status.");
       }
     } catch (err) {
       console.error("Update project status error:", err);

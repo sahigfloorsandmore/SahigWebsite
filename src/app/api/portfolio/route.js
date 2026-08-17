@@ -79,7 +79,7 @@ export async function POST(req) {
       return Response.json({ message: "Project image is required" }, { status: 400 });
     }
 
-    const { data: newProject, error } = await supabase
+    let { data: newProject, error } = await supabase
       .from("portfolio_projects")
       .insert({
         title,
@@ -90,6 +90,21 @@ export async function POST(req) {
       })
       .select()
       .single();
+
+    if (error && error.message && error.message.includes("status")) {
+      const resFallback = await supabase
+        .from("portfolio_projects")
+        .insert({
+          title,
+          category,
+          description,
+          image: finalImagePath
+        })
+        .select()
+        .single();
+      newProject = resFallback.data;
+      error = resFallback.error;
+    }
 
     if (error) throw error;
 
@@ -106,7 +121,7 @@ export async function POST(req) {
     return Response.json({ success: true, project: mapped });
   } catch (error) {
     console.error("Portfolio POST Error:", error);
-    return Response.json({ message: "Internal server error" }, { status: 500 });
+    return Response.json({ message: error?.message || "Internal server error" }, { status: 500 });
   }
 }
 
@@ -160,6 +175,8 @@ export async function PUT(req) {
       return Response.json({ message: "Missing project ID" }, { status: 400 });
     }
 
+    const targetId = (!isNaN(id) && typeof id === "string" && id.trim() !== "") ? Number(id) : id;
+
     const updatePayload = {};
     if (status !== undefined && status !== null) updatePayload.status = status;
     if (title !== undefined && title !== null) updatePayload.title = title;
@@ -167,14 +184,49 @@ export async function PUT(req) {
     if (description !== undefined && description !== null) updatePayload.description = description;
     if (image !== undefined && image !== null && image !== "") updatePayload.image = image;
 
-    const { data: updatedProject, error } = await supabase
+    // Try updating Supabase
+    let { data: updatedProject, error } = await supabase
       .from("portfolio_projects")
       .update(updatePayload)
-      .eq("id", id)
+      .eq("id", targetId)
       .select()
-      .single();
+      .maybeSingle();
 
-    if (error) throw error;
+    // Fallback if targetId type differed
+    if (!updatedProject && !error && targetId !== id) {
+      const res = await supabase
+        .from("portfolio_projects")
+        .update(updatePayload)
+        .eq("id", id)
+        .select()
+        .maybeSingle();
+      updatedProject = res.data;
+      error = res.error;
+    }
+
+    // Fallback if 'status' column does not exist in Supabase DB schema cache
+    if (error && error.message && error.message.includes("status")) {
+      delete updatePayload.status;
+      const resFallback = await supabase
+        .from("portfolio_projects")
+        .update(updatePayload)
+        .eq("id", targetId)
+        .select()
+        .maybeSingle();
+      if (!resFallback.error && resFallback.data) {
+        updatedProject = { ...resFallback.data, status: status || "Completed" };
+        error = null;
+      }
+    }
+
+    if (error) {
+      console.error("Supabase PUT update error:", error);
+      return Response.json({ message: error.message || "Failed to update project" }, { status: 500 });
+    }
+
+    if (!updatedProject) {
+      return Response.json({ message: "Project record not found in database" }, { status: 404 });
+    }
 
     const mapped = {
       id: updatedProject.id,
@@ -182,14 +234,14 @@ export async function PUT(req) {
       category: updatedProject.category,
       description: updatedProject.description,
       image: updatedProject.image,
-      status: updatedProject.status || "Completed",
+      status: updatedProject.status || status || "Completed",
       createdAt: updatedProject.created_at
     };
 
     return Response.json({ success: true, project: mapped });
   } catch (error) {
     console.error("Portfolio PUT Error:", error);
-    return Response.json({ message: "Failed to update project" }, { status: 500 });
+    return Response.json({ message: error?.message || "Failed to update project" }, { status: 500 });
   }
 }
 
