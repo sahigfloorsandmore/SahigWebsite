@@ -90,7 +90,7 @@ export default function HeroOption2() {
             transition={{ delay: 0.7, duration: 0.8 }}
             className="hero2-subtitle"
           >
-            By MCN Contracting Ltd.
+            Floors, Renovations & More
           </motion.p>
           <motion.div
             className="hero2-actions"

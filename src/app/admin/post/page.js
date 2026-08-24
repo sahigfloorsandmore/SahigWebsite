@@ -296,7 +296,20 @@ export default function AdminPost() {
   return (
     <div className="post-shell">
       <header className="post-header">
-        <h1>Post a Project</h1>
+        <div>
+          <h1>Post a Project</h1>
+          <div style={{ display: "flex", gap: "12px", marginTop: "6px" }}>
+            <a href="/admin/generator" style={{ color: "#eab308", fontSize: "0.85rem", textDecoration: "none", fontWeight: 600 }}>
+              ✨ AI Blog Studio
+            </a>
+            <a href="/admin/leads" style={{ color: "#9ca3af", fontSize: "0.85rem", textDecoration: "none" }}>
+              Leads
+            </a>
+            <a href="/blog" style={{ color: "#9ca3af", fontSize: "0.85rem", textDecoration: "none" }}>
+              View Blog
+            </a>
+          </div>
+        </div>
         <button type="button" className="post-link" onClick={handleLogout}>
           Sign out
         </button>

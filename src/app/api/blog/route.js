@@ -63,9 +63,22 @@ async function dispatchCrossPosting(post) {
   }
 }
 
-// Public Fetch Blog Posts
+function slugify(text) {
+  return String(text || "")
+    .toLowerCase()
+    .trim()
+    .replace(/[^\w\s-]/g, "")
+    .replace(/[\s_-]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
+// Public Fetch Blog Posts (List or Single by slug/id)
 export async function GET(req) {
   try {
+    const url = new URL(req.url);
+    const slugQuery = url.searchParams.get("slug");
+    const idQuery = url.searchParams.get("id");
+
     const { data: posts, error } = await supabase
       .from("blog_posts")
       .select("*")
@@ -73,18 +86,45 @@ export async function GET(req) {
 
     if (error) throw error;
 
-    const mappedPosts = posts.map(p => ({
-      id: p.id,
-      title: p.title,
-      excerpt: p.excerpt,
-      content: p.content,
-      image: p.image,
-      date: p.date,
-      source: p.source,
-      sourceUrl: p.source_url,
-      isVideo: p.is_video,
-      media: normalizeMedia(p.media)
-    }));
+    const mappedPosts = (posts || []).map((p) => {
+      const slug = p.slug || slugify(p.title) || p.id;
+      return {
+        id: p.id,
+        slug,
+        title: p.title,
+        excerpt: p.excerpt,
+        content: p.content,
+        image: p.image,
+        date: p.date,
+        source: p.source || "Manual",
+        sourceUrl: p.source_url,
+        isVideo: p.is_video,
+        category: p.category || "Flooring",
+        author: p.author || "Sahig",
+        geoDirectAnswer: p.geo_direct_answer || null,
+        keyTakeaways: Array.isArray(p.key_takeaways) ? p.key_takeaways : [],
+        proTips: Array.isArray(p.pro_tips) ? p.pro_tips : [],
+        faqs: Array.isArray(p.faqs) ? p.faqs : [],
+        tags: Array.isArray(p.tags) ? p.tags : [],
+        media: normalizeMedia(p.media)
+      };
+    });
+
+    if (slugQuery) {
+      const single = mappedPosts.find((p) => p.slug === slugQuery || p.id === slugQuery);
+      if (!single) {
+        return Response.json({ message: "Post not found" }, { status: 404 });
+      }
+      return Response.json(single);
+    }
+
+    if (idQuery) {
+      const single = mappedPosts.find((p) => p.id === idQuery);
+      if (!single) {
+        return Response.json({ message: "Post not found" }, { status: 404 });
+      }
+      return Response.json(single);
+    }
 
     return Response.json(mappedPosts);
   } catch (error) {
@@ -113,19 +153,30 @@ export async function POST(req) {
 
     const newPost = {
       id: Date.now().toString(),
+      slug: body.slug ? slugify(body.slug) : slugify(title),
       title,
       excerpt: excerpt || (content.length > 130 ? `${content.substring(0, 130)}...` : content),
       content,
       image: firstImage(media) || image || "/images/services/tile.png",
-      date: new Date().toISOString(),
-      source: "Manual",
-      is_video: false,
+      date: body.date || new Date().toISOString(),
+      source: body.source || "Manual",
+      category: body.category || "Flooring",
+      author: body.author || "Sahig",
+      geo_direct_answer: body.geoDirectAnswer || body.geo_direct_answer || null,
+      key_takeaways: Array.isArray(body.keyTakeaways) ? body.keyTakeaways : Array.isArray(body.key_takeaways) ? body.key_takeaways : [],
+      pro_tips: Array.isArray(body.proTips) ? body.proTips : Array.isArray(body.pro_tips) ? body.pro_tips : [],
+      faqs: Array.isArray(body.faqs) ? body.faqs : [],
+      tags: Array.isArray(body.tags) ? body.tags : [],
+      is_video: Boolean(body.isVideo || body.is_video),
       media
     };
 
-    const { error } = await supabase
-      .from("blog_posts")
-      .insert({
+    // Attempt insert with rich schema fields first
+    let { error } = await supabase.from("blog_posts").insert(newPost);
+
+    // If custom columns do not exist in the Supabase schema, gracefully fallback to core columns
+    if (error && error.message && error.message.includes("column")) {
+      const coreRecord = {
         id: newPost.id,
         title: newPost.title,
         excerpt: newPost.excerpt,
@@ -135,7 +186,10 @@ export async function POST(req) {
         source: newPost.source,
         is_video: newPost.is_video,
         media: newPost.media
-      });
+      };
+      const fallbackResult = await supabase.from("blog_posts").insert(coreRecord);
+      error = fallbackResult.error;
+    }
 
     if (error) throw error;
 
@@ -145,7 +199,7 @@ export async function POST(req) {
     return Response.json({ success: true, post: { ...newPost, isVideo: newPost.is_video } });
   } catch (error) {
     console.error("Blog POST Error:", error);
-    return Response.json({ message: "Failed to save blog post" }, { status: 500 });
+    return Response.json({ message: error.message || "Failed to save blog post" }, { status: 500 });
   }
 }
 
@@ -169,23 +223,51 @@ export async function PUT(req) {
 
     const updatedExcerpt = excerpt || (content.length > 130 ? `${content.substring(0, 130)}...` : content);
 
-    const { data: updatedPost, error } = await supabase
+    const updatePayload = {
+      title,
+      excerpt: updatedExcerpt,
+      content,
+      image: firstImage(media) || image || "/images/services/tile.png",
+      media,
+      category: body.category || "Flooring",
+      author: body.author || "Sahig",
+      geo_direct_answer: body.geoDirectAnswer || body.geo_direct_answer || null,
+      key_takeaways: Array.isArray(body.keyTakeaways) ? body.keyTakeaways : Array.isArray(body.key_takeaways) ? body.key_takeaways : [],
+      pro_tips: Array.isArray(body.proTips) ? body.proTips : Array.isArray(body.pro_tips) ? body.pro_tips : [],
+      faqs: Array.isArray(body.faqs) ? body.faqs : [],
+      tags: Array.isArray(body.tags) ? body.tags : []
+    };
+
+    let { data: updatedPost, error } = await supabase
       .from("blog_posts")
-      .update({
+      .update(updatePayload)
+      .eq("id", id)
+      .select()
+      .single();
+
+    if (error && error.message && error.message.includes("column")) {
+      const coreUpdate = {
         title,
         excerpt: updatedExcerpt,
         content,
         image: firstImage(media) || image || "/images/services/tile.png",
         media
-      })
-      .eq("id", id)
-      .select()
-      .single();
+      };
+      const fallbackResult = await supabase
+        .from("blog_posts")
+        .update(coreUpdate)
+        .eq("id", id)
+        .select()
+        .single();
+      updatedPost = fallbackResult.data;
+      error = fallbackResult.error;
+    }
 
     if (error) throw error;
 
     const mappedPost = {
       id: updatedPost.id,
+      slug: updatedPost.slug || slugify(updatedPost.title) || updatedPost.id,
       title: updatedPost.title,
       excerpt: updatedPost.excerpt,
       content: updatedPost.content,
@@ -200,7 +282,7 @@ export async function PUT(req) {
     return Response.json({ success: true, post: mappedPost });
   } catch (error) {
     console.error("Blog PUT Error:", error);
-    return Response.json({ message: "Failed to update blog post" }, { status: 500 });
+    return Response.json({ message: error.message || "Failed to update blog post" }, { status: 500 });
   }
 }
 
