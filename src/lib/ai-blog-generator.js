@@ -191,8 +191,15 @@ Make sure the article provides immense practical value to a homeowner or propert
 
 // --- Provider: Claude ---
 async function generateWithClaude(params) {
+  const apiKey = process.env.ANTHROPIC_API_KEY;
+  if (!apiKey) {
+    throw new Error(
+      "Missing AI API Key. Please add ANTHROPIC_API_KEY (or GEMINI_API_KEY) to your .env.local file or Vercel Environment Variables."
+    );
+  }
+
   const { default: Anthropic } = await import("@anthropic-ai/sdk");
-  const client = new Anthropic();
+  const client = new Anthropic({ apiKey });
 
   const response = await client.messages.create({
     model: process.env.AI_MODEL || "claude-3-5-sonnet-20241022",
@@ -222,7 +229,11 @@ async function generateWithClaude(params) {
 // --- Provider: Gemini ---
 async function generateWithGemini(params) {
   const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) throw new Error("GEMINI_API_KEY is not set.");
+  if (!apiKey) {
+    throw new Error(
+      "Missing GEMINI_API_KEY. Please add your Gemini API key to .env.local or Vercel Environment Variables."
+    );
+  }
 
   const model = process.env.AI_MODEL || "gemini-2.0-flash";
 
@@ -262,10 +273,13 @@ async function generateWithGemini(params) {
 }
 
 export function getActiveAiProvider() {
-  if (process.env.GEMINI_API_KEY && (!process.env.ANTHROPIC_API_KEY || process.env.AI_PROVIDER === "gemini")) {
+  if (process.env.GEMINI_API_KEY && !process.env.ANTHROPIC_API_KEY) {
     return "gemini";
   }
-  return (process.env.AI_PROVIDER || "claude").toLowerCase();
+  if (process.env.AI_PROVIDER === "gemini") {
+    return "gemini";
+  }
+  return "claude";
 }
 
 /**
