@@ -44,6 +44,27 @@ async function saveUploadedFile(imageFile) {
   return `/images/portfolio/${fileName}`;
 }
 
+function extractProjectImages(p) {
+  let images = [];
+  if (Array.isArray(p.images)) {
+    images = p.images.filter(Boolean);
+  } else if (typeof p.images === "string" && p.images.trim().startsWith("[")) {
+    try { images = JSON.parse(p.images); } catch {}
+  } else if (typeof p.images === "string" && p.images.includes(",")) {
+    images = p.images.split(",").map(s => s.trim()).filter(Boolean);
+  } else if (Array.isArray(p.media)) {
+    images = p.media.map(m => typeof m === "string" ? m : m?.url).filter(Boolean);
+  }
+
+  if (p.image && !images.includes(p.image)) {
+    images = [p.image, ...images];
+  }
+  if (images.length === 0 && p.image) {
+    images = [p.image];
+  }
+  return images.length > 0 ? images : ["/images/services/flooring_default.png"];
+}
+
 // Fetch Projects
 export async function GET(req) {
   try {
@@ -54,16 +75,20 @@ export async function GET(req) {
 
     if (error) throw error;
 
-    const mapped = projects.map((p) => ({
-      id: p.id,
-      title: p.title,
-      category: p.category,
-      description: p.description,
-      image: p.image,
-      status: p.status || "Completed",
-      featured: Boolean(p.featured),
-      createdAt: p.created_at
-    }));
+    const mapped = (projects || []).map((p) => {
+      const images = extractProjectImages(p);
+      return {
+        id: p.id,
+        title: p.title,
+        category: p.category,
+        description: p.description,
+        image: p.image || images[0],
+        images,
+        status: p.status || "Completed",
+        featured: Boolean(p.featured),
+        createdAt: p.created_at
+      };
+    });
 
     return Response.json(mapped);
   } catch (error) {
@@ -88,23 +113,36 @@ export async function POST(req) {
     const description = formData.get("description");
     const status = formData.get("status") || "Completed";
     const featured = formData.get("featured") === "true" || formData.get("featured") === true;
-    const imageFile = formData.get("imageFile"); // file object
+    const imageFile = formData.get("imageFile"); // single file
+    const imageFiles = formData.getAll("imageFiles"); // multiple files
     const imageUrl = formData.get("imageUrl"); // fallback URL string
 
     if (!title || !category || !description) {
       return Response.json({ message: "Missing required fields" }, { status: 400 });
     }
 
-    let finalImagePath = "";
+    let uploadedUrls = [];
 
-    // Handle file upload
-    if (imageFile && typeof imageFile !== "string" && imageFile.size > 0) {
-      finalImagePath = await saveUploadedFile(imageFile);
+    // Handle multiple files
+    if (imageFiles && imageFiles.length > 0) {
+      for (const file of imageFiles) {
+        if (file && typeof file !== "string" && file.size > 0) {
+          const uploaded = await saveUploadedFile(file);
+          if (uploaded) uploadedUrls.push(uploaded);
+        }
+      }
+    } else if (imageFile && typeof imageFile !== "string" && imageFile.size > 0) {
+      const uploaded = await saveUploadedFile(imageFile);
+      if (uploaded) uploadedUrls.push(uploaded);
     } else if (imageUrl) {
-      finalImagePath = imageUrl;
-    } else {
+      uploadedUrls.push(imageUrl);
+    }
+
+    if (uploadedUrls.length === 0) {
       return Response.json({ message: "Project image is required" }, { status: 400 });
     }
+
+    const finalImagePath = uploadedUrls[0];
 
     let newProject = null;
     let error = null;
@@ -116,6 +154,7 @@ export async function POST(req) {
         category,
         description,
         image: finalImagePath,
+        images: uploadedUrls,
         status,
         featured
       })
@@ -125,8 +164,8 @@ export async function POST(req) {
     newProject = resInsert.data;
     error = resInsert.error;
 
-    if (error && (error.message || "").toLowerCase().includes("status")) {
-      delete error.message;
+    if (error) {
+      // Fallback if images or status column doesn't exist
       const resFallback = await supabase
         .from("portfolio_projects")
         .insert({
@@ -153,6 +192,7 @@ export async function POST(req) {
       category: newProject.category,
       description: newProject.description,
       image: newProject.image,
+      images: uploadedUrls,
       status: newProject.status || status,
       featured: Boolean(newProject.featured ?? featured),
       createdAt: newProject.created_at
@@ -165,7 +205,7 @@ export async function POST(req) {
   }
 }
 
-// Update Project (e.g. status, featured, title, category, description, image)
+// Update Project / Upload Photos to existing project
 export async function PUT(req) {
   try {
     const passwordHeader = req.headers.get("x-admin-password");
@@ -176,11 +216,11 @@ export async function PUT(req) {
     }
 
     const contentType = req.headers.get("content-type") || "";
-    let id, status, featured, title, category, description, image;
+    let id, status, featured, title, category, description, image, newPhotos = [];
 
     if (contentType.includes("multipart/form-data")) {
       const formData = await req.formData();
-      id = formData.get("id");
+      id = formData.get("id") || formData.get("projectId");
       status = formData.get("status");
       if (formData.has("featured")) {
         featured = formData.get("featured") === "true" || formData.get("featured") === true;
@@ -189,22 +229,34 @@ export async function PUT(req) {
       category = formData.get("category");
       description = formData.get("description");
       const imageFile = formData.get("imageFile");
+      const imageFiles = formData.getAll("imageFiles") || formData.getAll("photos");
       const imageUrl = formData.get("imageUrl");
 
-      if (imageFile && typeof imageFile !== "string" && imageFile.size > 0) {
-        image = await saveUploadedFile(imageFile);
+      // Process uploaded files
+      if (imageFiles && imageFiles.length > 0) {
+        for (const file of imageFiles) {
+          if (file && typeof file !== "string" && file.size > 0) {
+            const uploaded = await saveUploadedFile(file);
+            if (uploaded) newPhotos.push(uploaded);
+          }
+        }
+      } else if (imageFile && typeof imageFile !== "string" && imageFile.size > 0) {
+        const uploaded = await saveUploadedFile(imageFile);
+        if (uploaded) newPhotos.push(uploaded);
       } else if (imageUrl) {
-        image = imageUrl;
+        newPhotos.push(imageUrl);
       }
     } else {
       const body = await req.json();
-      id = body.id;
+      id = body.id || body.projectId;
       status = body.status;
       featured = body.featured;
       title = body.title;
       category = body.category;
       description = body.description;
       image = body.image;
+      if (Array.isArray(body.newPhotos)) newPhotos = body.newPhotos;
+      if (Array.isArray(body.images)) newPhotos = body.images;
     }
 
     if (!id) {
@@ -213,12 +265,26 @@ export async function PUT(req) {
 
     const targetId = (!isNaN(id) && typeof id === "string" && id.trim() !== "") ? Number(id) : id;
 
+    // Fetch existing project to merge photos
+    const { data: existingProject } = await supabase
+      .from("portfolio_projects")
+      .select("*")
+      .or(`id.eq.${targetId},id.eq.${id}`)
+      .maybeSingle();
+
+    const existingImages = existingProject ? extractProjectImages(existingProject) : [];
+    const mergedImages = Array.from(new Set([...existingImages, ...newPhotos]));
+
     const updatePayload = {};
     if (status !== undefined && status !== null) updatePayload.status = status;
     if (featured !== undefined && featured !== null) updatePayload.featured = Boolean(featured);
     if (title !== undefined && title !== null) updatePayload.title = title;
     if (category !== undefined && category !== null) updatePayload.category = category;
     if (description !== undefined && description !== null) updatePayload.description = description;
+    if (mergedImages.length > 0) {
+      updatePayload.images = mergedImages;
+      if (!updatePayload.image) updatePayload.image = mergedImages[0];
+    }
     if (image !== undefined && image !== null && image !== "") updatePayload.image = image;
 
     let updatedProject = null;
@@ -234,6 +300,19 @@ export async function PUT(req) {
 
       updatedProject = attempt1.data;
       error = attempt1.error;
+
+      // If 'images' or custom column doesn't exist, fallback to base image column
+      if (error) {
+        delete updatePayload.images;
+        const attemptFallback = await supabase
+          .from("portfolio_projects")
+          .update(updatePayload)
+          .eq("id", targetId)
+          .select()
+          .maybeSingle();
+        updatedProject = attemptFallback.data;
+        error = attemptFallback.error;
+      }
 
       if (!updatedProject && !error && targetId !== id) {
         const attempt2 = await supabase
@@ -322,6 +401,7 @@ export async function PUT(req) {
       category: updatedProject.category || category || "Flooring",
       description: updatedProject.description || description || "",
       image: updatedProject.image || image || "",
+      images: extractProjectImages(updatedProject),
       status: updatedProject.status || status || "Completed",
       featured: featured !== undefined ? Boolean(featured) : Boolean(updatedProject.featured),
       createdAt: updatedProject.created_at || new Date().toISOString()

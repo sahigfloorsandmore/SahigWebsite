@@ -447,6 +447,312 @@
   box-shadow: 0 4px 15px rgba(196, 139, 94, 0.3);
 }
 
+/* Multi-Photo Count Badge on Grid Card */
+.portfolio-photo-count-badge {
+  position: absolute;
+  bottom: 12px;
+  right: 12px;
+  background: rgba(11, 15, 23, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  color: #ffffff;
+  padding: 3px 8px;
+  border-radius: 20px;
+  font-size: 0.7rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 500;
+  backdrop-filter: blur(6px);
+  z-index: 5;
+}
+
+/* Lightbox Gallery Column */
+.lightbox-gallery-column {
+  display: flex;
+  flex-direction: column;
+  background: #0d0d0d;
+}
+
+.lightbox-image-wrapper {
+  position: relative;
+  width: 100%;
+  height: 400px;
+  overflow: hidden;
+  background: #000;
+}
+
+.lightbox-image-wrapper img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: opacity 0.3s ease;
+}
+
+/* Gallery Carousel Controls */
+.gallery-nav-btn {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: rgba(15, 15, 15, 0.75);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.25s ease;
+  z-index: 6;
+  backdrop-filter: blur(4px);
+}
+
+.gallery-nav-btn:hover {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  color: #fff;
+  transform: translateY(-50%) scale(1.08);
+}
+
+.gallery-nav-btn.prev {
+  left: 14px;
+}
+
+.gallery-nav-btn.next {
+  right: 14px;
+}
+
+.gallery-counter-pill {
+  position: absolute;
+  bottom: 14px;
+  left: 14px;
+  background: rgba(11, 15, 23, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  color: #fff;
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.5px;
+  z-index: 6;
+}
+
+/* Thumbnails Strip */
+.lightbox-thumbnails-strip {
+  display: flex;
+  gap: 8px;
+  padding: 12px 16px;
+  background: #141414;
+  overflow-x: auto;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.lightbox-thumbnail-btn {
+  width: 60px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 2px solid transparent;
+  background: #000;
+  cursor: pointer;
+  padding: 0;
+  transition: all 0.2s ease;
+}
+
+.lightbox-thumbnail-btn img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.lightbox-thumbnail-btn:hover {
+  border-color: rgba(196, 139, 94, 0.5);
+}
+
+.lightbox-thumbnail-btn.active {
+  border-color: var(--color-accent);
+  transform: scale(1.05);
+}
+
+/* In-Project Upload Controls */
+.in-project-upload-trigger {
+  padding: 12px 16px;
+  background: #111;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.btn-add-photos {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: rgba(196, 139, 94, 0.12);
+  border: 1px solid rgba(196, 139, 94, 0.35);
+  color: #facc15;
+  padding: 9px 16px;
+  border-radius: 8px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+
+.btn-add-photos:hover {
+  background: rgba(196, 139, 94, 0.25);
+  border-color: #facc15;
+  color: #fff;
+}
+
+/* In-Modal Upload Panel */
+.project-upload-panel {
+  padding: 16px;
+  background: rgba(20, 20, 20, 0.95);
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.project-upload-panel h4 {
+  font-size: 0.85rem;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  font-weight: 500;
+}
+
+.upload-file-dropzone {
+  border: 2px dashed rgba(255, 255, 255, 0.15);
+  border-radius: 8px;
+  padding: 18px;
+  text-align: center;
+  cursor: pointer;
+  background: rgba(255, 255, 255, 0.02);
+  transition: all 0.2s ease;
+  margin-bottom: 10px;
+}
+
+.upload-file-dropzone:hover {
+  border-color: var(--color-accent);
+  background: rgba(196, 139, 94, 0.05);
+}
+
+.upload-file-dropzone .upload-icon {
+  color: var(--color-accent);
+  margin-bottom: 6px;
+}
+
+.upload-file-dropzone p {
+  font-size: 0.8rem;
+  color: #e5e7eb;
+  margin-bottom: 4px;
+}
+
+.upload-file-dropzone small {
+  font-size: 0.7rem;
+  color: #9ca3af;
+}
+
+.selected-files-preview {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.file-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: rgba(255, 255, 255, 0.08);
+  padding: 3px 8px;
+  border-radius: 4px;
+  font-size: 0.72rem;
+  color: #d1d5db;
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.upload-auth-row {
+  display: flex;
+  gap: 8px;
+}
+
+.auth-input-wrap {
+  flex: 1;
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.auth-input-wrap svg {
+  position: absolute;
+  left: 10px;
+  color: #6b7280;
+}
+
+.upload-password-input {
+  width: 100%;
+  background: #1a1a1a;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 6px;
+  padding: 8px 10px 8px 30px;
+  font-size: 0.8rem;
+  color: #fff;
+}
+
+.upload-password-input:focus {
+  outline: none;
+  border-color: var(--color-accent);
+}
+
+.btn-upload-submit {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--color-accent);
+  color: #fff;
+  border: none;
+  padding: 8px 14px;
+  border-radius: 6px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: opacity 0.2s ease;
+}
+
+.btn-upload-submit:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.upload-alert {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  font-size: 0.78rem;
+  margin-top: 10px;
+}
+
+.upload-alert.success {
+  background: rgba(34, 197, 94, 0.15);
+  border: 1px solid rgba(34, 197, 94, 0.3);
+  color: #4ade80;
+}
+
+.upload-alert.error {
+  background: rgba(239, 68, 68, 0.15);
+  border: 1px solid rgba(239, 68, 68, 0.3);
+  color: #f87171;
+}
+
 /* Loading & Empty State States */
 .gallery-loading,
 .gallery-empty {
