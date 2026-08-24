@@ -85,7 +85,7 @@ export function slugify(text) {
     .replace(/^-+|-+$/g, "");
 }
 
-const ARTICLE_SCHEMA = {
+const CLAUDE_ARTICLE_SCHEMA = {
   type: "object",
   properties: {
     title: {
@@ -151,6 +151,71 @@ const ARTICLE_SCHEMA = {
   additionalProperties: false
 };
 
+const GEMINI_ARTICLE_SCHEMA = {
+  type: "OBJECT",
+  properties: {
+    title: {
+      type: "STRING",
+      description: "Compelling, human-sounding, click-worthy article title (6-12 words). No clickbait, no cheesy exclamation marks."
+    },
+    slug: {
+      type: "STRING",
+      description: "URL-friendly kebab-case slug matching the title."
+    },
+    category: {
+      type: "STRING",
+      description: "One of: Flooring, Renovation, Remodelling, Design and Build, Mechanical, Landscaping."
+    },
+    excerpt: {
+      type: "STRING",
+      description: "Punchy 1-2 sentence preview hook under 160 characters."
+    },
+    geoDirectAnswer: {
+      type: "STRING",
+      description: "A 2-3 sentence precise, factual direct answer to the core question/topic. Written specifically for Google AI Overviews and Perplexity to lift and cite."
+    },
+    keyTakeaways: {
+      type: "ARRAY",
+      items: { type: "STRING" },
+      description: "3 to 4 concise bullet points summarizing the most critical contractor takeaways."
+    },
+    content: {
+      type: "STRING",
+      description: "Comprehensive Markdown article (1,000 to 1,800 words). Must include H2/H3 question headers, real trade numbers, jobsite stories/scenarios, a markdown comparison table, contractor pro tips, common mistakes to avoid, and organic callouts to sahig.ca."
+    },
+    proTips: {
+      type: "ARRAY",
+      items: { type: "STRING" },
+      description: "2 to 3 practical contractor pro-tips that save time or prevent costly homeowner mistakes."
+    },
+    faqs: {
+      type: "ARRAY",
+      items: {
+        type: "OBJECT",
+        properties: {
+          question: { type: "STRING" },
+          answer: { type: "STRING" }
+        },
+        required: ["question", "answer"]
+      },
+      description: "3 to 5 realistic questions homeowners ask on Google and AI search, answered directly and concisely."
+    },
+    tags: {
+      type: "ARRAY",
+      items: { type: "STRING" },
+      description: "4 to 6 relevant SEO keywords and target locations (e.g. 'Abbotsford Flooring', 'Surrey Renovation', 'Subfloor Levelling')."
+    },
+    metaDescription: {
+      type: "STRING",
+      description: "SEO meta description under 155 characters summarizing the article with local target intent."
+    }
+  },
+  required: [
+    "title", "slug", "category", "excerpt", "geoDirectAnswer",
+    "keyTakeaways", "content", "proTips", "faqs", "tags", "metaDescription"
+  ]
+};
+
 function buildSystemPrompt() {
   return `You are Sahig — a master contractor, tradesperson, and project lead at Sahig Floors and More (sahig.ca).
 You have over 15 years of hands-on jobsite experience across Metro Vancouver and the Fraser Valley (Vancouver, Burnaby, Surrey, White Rock, Richmond, Delta, North Vancouver, West Vancouver, Coquitlam, Port Coquitlam, Port Moody, New Westminster, Langley, Abbotsford, Maple Ridge, Pitt Meadows, Mission, Chilliwack).
@@ -194,7 +259,7 @@ async function generateWithClaude(params) {
   const apiKey = process.env.ANTHROPIC_API_KEY;
   if (!apiKey) {
     throw new Error(
-      "Missing AI API Key. Please add ANTHROPIC_API_KEY (or GEMINI_API_KEY) to your .env.local file or Vercel Environment Variables."
+      "Missing AI API Key. Please add ANTHROPIC_API_KEY (or GEMINI_API_KEY) to your .env.local file or Hostinger / Vercel Environment Variables."
     );
   }
 
@@ -206,7 +271,7 @@ async function generateWithClaude(params) {
     max_tokens: 4000,
     system: buildSystemPrompt(),
     output_config: {
-      format: { type: "json_schema", schema: ARTICLE_SCHEMA }
+      format: { type: "json_schema", schema: CLAUDE_ARTICLE_SCHEMA }
     },
     messages: [
       {
@@ -231,7 +296,7 @@ async function generateWithGemini(params) {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
     throw new Error(
-      "Missing GEMINI_API_KEY. Please add your Gemini API key to .env.local or Vercel Environment Variables."
+      "Missing GEMINI_API_KEY. Please add your Gemini API key to .env.local or Hostinger / Vercel Environment Variables."
     );
   }
 
@@ -254,7 +319,7 @@ async function generateWithGemini(params) {
         ],
         generationConfig: {
           responseMimeType: "application/json",
-          responseSchema: ARTICLE_SCHEMA
+          responseSchema: GEMINI_ARTICLE_SCHEMA
         }
       })
     }
