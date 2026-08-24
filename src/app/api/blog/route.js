@@ -171,12 +171,12 @@ export async function POST(req) {
       media
     };
 
-    // Attempt insert with rich schema fields first
+    // Multi-tier resilient insert
     let { error } = await supabase.from("blog_posts").insert(newPost);
 
-    // If custom columns do not exist in the Supabase schema, gracefully fallback to core columns
-    if (error && error.message && error.message.includes("column")) {
-      const coreRecord = {
+    if (error) {
+      // Tier 2: Standard payload with media (omits is_video and custom rich columns)
+      const standardRecord = {
         id: newPost.id,
         title: newPost.title,
         excerpt: newPost.excerpt,
@@ -184,11 +184,25 @@ export async function POST(req) {
         image: newPost.image,
         date: newPost.date,
         source: newPost.source,
-        is_video: newPost.is_video,
         media: newPost.media
       };
-      const fallbackResult = await supabase.from("blog_posts").insert(coreRecord);
-      error = fallbackResult.error;
+      let tier2 = await supabase.from("blog_posts").insert(standardRecord);
+      error = tier2.error;
+
+      // Tier 3: Minimal guaranteed base table columns only
+      if (error) {
+        const minimalRecord = {
+          id: newPost.id,
+          title: newPost.title,
+          excerpt: newPost.excerpt,
+          content: newPost.content,
+          image: newPost.image,
+          date: newPost.date,
+          source: newPost.source
+        };
+        let tier3 = await supabase.from("blog_posts").insert(minimalRecord);
+        error = tier3.error;
+      }
     }
 
     if (error) throw error;
@@ -196,7 +210,7 @@ export async function POST(req) {
     // Asynchronously trigger cross-posting social integrations
     dispatchCrossPosting(newPost);
 
-    return Response.json({ success: true, post: { ...newPost, isVideo: newPost.is_video } });
+    return Response.json({ success: true, post: { ...newPost, isVideo: false } });
   } catch (error) {
     console.error("Blog POST Error:", error);
     return Response.json({ message: error.message || "Failed to save blog post" }, { status: 500 });
@@ -245,7 +259,7 @@ export async function PUT(req) {
       .select()
       .single();
 
-    if (error && error.message && error.message.includes("column")) {
+    if (error) {
       const coreUpdate = {
         title,
         excerpt: updatedExcerpt,
@@ -253,14 +267,31 @@ export async function PUT(req) {
         image: firstImage(media) || image || "/images/services/tile.png",
         media
       };
-      const fallbackResult = await supabase
+      let tier2 = await supabase
         .from("blog_posts")
         .update(coreUpdate)
         .eq("id", id)
         .select()
         .single();
-      updatedPost = fallbackResult.data;
-      error = fallbackResult.error;
+      updatedPost = tier2.data;
+      error = tier2.error;
+
+      if (error) {
+        const minimalUpdate = {
+          title,
+          excerpt: updatedExcerpt,
+          content,
+          image: firstImage(media) || image || "/images/services/tile.png"
+        };
+        let tier3 = await supabase
+          .from("blog_posts")
+          .update(minimalUpdate)
+          .eq("id", id)
+          .select()
+          .single();
+        updatedPost = tier3.data;
+        error = tier3.error;
+      }
     }
 
     if (error) throw error;

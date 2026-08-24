@@ -59,8 +59,9 @@ export async function POST(req) {
 
       let { error } = await supabase.from("blog_posts").insert(newPost);
 
-      if (error && error.message && error.message.includes("column")) {
-        const coreRecord = {
+      if (error) {
+        // Tier 2: Standard payload with media
+        const standardRecord = {
           id: newPost.id,
           title: newPost.title,
           excerpt: newPost.excerpt,
@@ -68,11 +69,25 @@ export async function POST(req) {
           image: newPost.image,
           date: newPost.date,
           source: newPost.source,
-          is_video: false,
           media: newPost.media
         };
-        const fallbackResult = await supabase.from("blog_posts").insert(coreRecord);
-        error = fallbackResult.error;
+        let tier2 = await supabase.from("blog_posts").insert(standardRecord);
+        error = tier2.error;
+
+        // Tier 3: Minimal base table columns
+        if (error) {
+          const minimalRecord = {
+            id: newPost.id,
+            title: newPost.title,
+            excerpt: newPost.excerpt,
+            content: newPost.content,
+            image: newPost.image,
+            date: newPost.date,
+            source: newPost.source
+          };
+          let tier3 = await supabase.from("blog_posts").insert(minimalRecord);
+          error = tier3.error;
+        }
       }
 
       if (error) throw error;
@@ -140,8 +155,9 @@ export async function GET(req) {
 
       let { error } = await supabase.from("blog_posts").insert(newPost);
 
-      if (error && error.message && error.message.includes("column")) {
-        const coreRecord = {
+      if (error) {
+        // Tier 2: Standard payload with media
+        const standardRecord = {
           id: newPost.id,
           title: newPost.title,
           excerpt: newPost.excerpt,
@@ -149,11 +165,25 @@ export async function GET(req) {
           image: newPost.image,
           date: newPost.date,
           source: newPost.source,
-          is_video: false,
           media: newPost.media
         };
-        const fallback = await supabase.from("blog_posts").insert(coreRecord);
-        error = fallback.error;
+        let tier2 = await supabase.from("blog_posts").insert(standardRecord);
+        error = tier2.error;
+
+        // Tier 3: Minimal base table columns
+        if (error) {
+          const minimalRecord = {
+            id: newPost.id,
+            title: newPost.title,
+            excerpt: newPost.excerpt,
+            content: newPost.content,
+            image: newPost.image,
+            date: newPost.date,
+            source: newPost.source
+          };
+          let tier3 = await supabase.from("blog_posts").insert(minimalRecord);
+          error = tier3.error;
+        }
       }
 
       if (error) throw error;

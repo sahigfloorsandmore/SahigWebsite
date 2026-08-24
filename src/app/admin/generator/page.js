@@ -25,7 +25,8 @@ import {
   BLOG_CATEGORIES, 
   SERVICE_LOCATIONS, 
   CURATED_TOPIC_IDEAS, 
-  CATEGORY_IMAGE_MAP 
+  CATEGORY_IMAGE_MAP,
+  TOPIC_PHOTO_GALLERY
 } from "@/lib/ai-blog-generator";
 import "./generator.css";
 
@@ -465,6 +466,36 @@ export default function AdminBlogGenerator() {
                       </div>
                     </div>
 
+                    {/* Featured Image Preview */}
+                    <div className="preview-featured-image-box" style={{
+                      position: "relative",
+                      width: "100%",
+                      height: "280px",
+                      borderRadius: "12px",
+                      overflow: "hidden",
+                      marginBottom: "1.5rem",
+                      border: "1px solid rgba(255, 255, 255, 0.12)"
+                    }}>
+                      <img
+                        src={draft.image || CATEGORY_IMAGE_MAP[draft.category] || "/images/services/tile.png"}
+                        alt={draft.title}
+                        style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                      />
+                      <div style={{
+                        position: "absolute",
+                        bottom: "10px",
+                        left: "10px",
+                        background: "rgba(11, 15, 23, 0.85)",
+                        padding: "4px 10px",
+                        borderRadius: "6px",
+                        fontSize: "0.75rem",
+                        color: "#facc15",
+                        border: "1px solid rgba(234, 179, 8, 0.3)"
+                      }}>
+                        Cover Photo: {draft.category} HD
+                      </div>
+                    </div>
+
                     {draft.geoDirectAnswer && (
                       <div className="preview-geo-box">
                         <div className="preview-geo-title">
@@ -533,6 +564,39 @@ export default function AdminBlogGenerator() {
                         onChange={(e) => setDraft({ ...draft, slug: e.target.value })}
                         className="custom-input"
                       />
+                    </div>
+
+                    {/* Cover Photo Picker */}
+                    <div className="form-group">
+                      <label>Cover Photo URL</label>
+                      <input
+                        type="text"
+                        value={draft.image || ""}
+                        onChange={(e) => setDraft({ ...draft, image: e.target.value })}
+                        placeholder="https://..."
+                        className="custom-input"
+                      />
+                      <small style={{ color: "#9ca3af", display: "block", marginTop: "4px" }}>
+                        Or choose from curated HD photography for {draft.category}:
+                      </small>
+                      <div style={{ display: "flex", gap: "8px", marginTop: "8px", flexWrap: "wrap" }}>
+                        {(TOPIC_PHOTO_GALLERY[draft.category] || []).map((imgUrl, i) => (
+                          <div
+                            key={i}
+                            onClick={() => setDraft({ ...draft, image: imgUrl })}
+                            style={{
+                              width: "72px",
+                              height: "50px",
+                              borderRadius: "6px",
+                              overflow: "hidden",
+                              cursor: "pointer",
+                              border: draft.image === imgUrl ? "2px solid #eab308" : "1px solid rgba(255,255,255,0.2)"
+                            }}
+                          >
+                            <img src={imgUrl} alt="Thumbnail" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                          </div>
+                        ))}
+                      </div>
                     </div>
 
                     <div className="form-group">
