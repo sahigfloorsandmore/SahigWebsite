@@ -300,7 +300,7 @@ async function generateWithGemini(params) {
     );
   }
 
-  const model = process.env.AI_MODEL || "gemini-2.0-flash";
+  const model = process.env.AI_MODEL || "gemini-3.6-flash";
 
   const res = await fetch(
     `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
