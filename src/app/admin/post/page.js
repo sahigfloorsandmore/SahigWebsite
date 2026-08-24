@@ -30,10 +30,12 @@ async function fetchCategories() {
 }
 
 export default function AdminPost() {
+  const [activeTab, setActiveTab] = useState("create"); // "create" or "manage"
   const [password, setPassword] = useState("");
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [authError, setAuthError] = useState("");
 
+  // Create Project State
   const [photos, setPhotos] = useState([]); // { url, name }
   const [notes, setNotes] = useState("");
   const [uploading, setUploading] = useState(false);
@@ -47,8 +49,30 @@ export default function AdminPost() {
   const [publishGallery, setPublishGallery] = useState(true);
   const [publishing, setPublishing] = useState(false);
 
+  // Manage Existing Projects State
+  const [existingProjects, setExistingProjects] = useState([]);
+  const [loadingProjects, setLoadingProjects] = useState(false);
+  const [selectedExistingProject, setSelectedExistingProject] = useState(null);
+  const [projectNewPhotos, setProjectNewPhotos] = useState([]);
+  const [savingProject, setSavingProject] = useState(false);
+
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+
+  const loadExistingProjects = async () => {
+    setLoadingProjects(true);
+    try {
+      const res = await fetch("/api/portfolio");
+      if (res.ok) {
+        const list = await res.json();
+        setExistingProjects(list);
+      }
+    } catch (err) {
+      console.error("Failed to load projects:", err);
+    } finally {
+      setLoadingProjects(false);
+    }
+  };
 
   useEffect(() => {
     const saved = sessionStorage.getItem("adminPassword");
@@ -237,14 +261,16 @@ export default function AdminPost() {
       }
 
       if (publishGallery) {
-        // The portfolio endpoint accepts an imageUrl instead of a file upload,
-        // so the Supabase URL is reused rather than re-uploading the photo.
+        // The portfolio endpoint accepts multiple imageUrls or file uploads
         const form = new FormData();
         form.append("title", draft.title);
         form.append("category", draft.category || categories[0] || "Flooring");
         form.append("description", draft.galleryDescription || draft.excerpt);
         form.append("status", draft.status || "Completed");
         form.append("imageUrl", photos[0].url);
+        photos.forEach((p) => {
+          form.append("imageUrl", p.url);
+        });
 
         const res = await fetch("/api/portfolio", {
           method: "POST",
@@ -263,11 +289,86 @@ export default function AdminPost() {
       setNotes("");
       setDraft(EMPTY_DRAFT);
       setHasDraft(false);
+      loadExistingProjects();
     } catch (err) {
       console.error("Publish error:", err);
       setError(err.message || "Publishing failed.");
     } finally {
       setPublishing(false);
+    }
+  };
+
+  // Upload photos directly to an existing project
+  const handleAddPhotosToExisting = async (fileList) => {
+    const files = Array.from(fileList || []);
+    if (files.length === 0 || !selectedExistingProject) return;
+
+    setError("");
+    setSavingProject(true);
+    const pw = sessionStorage.getItem("adminPassword");
+
+    try {
+      const formData = new FormData();
+      formData.append("id", selectedExistingProject.id);
+      files.forEach((file) => {
+        formData.append("imageFiles", file);
+      });
+
+      const res = await fetch("/api/portfolio", {
+        method: "PUT",
+        headers: { "x-admin-password": pw },
+        body: formData
+      });
+
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || "Failed to add photos to project.");
+
+      setSelectedExistingProject(data.project);
+      setSuccess(`Successfully added ${files.length} photo(s) to "${selectedExistingProject.title}"!`);
+      loadExistingProjects();
+    } catch (err) {
+      setError(err.message || "Failed to update project photos.");
+    } finally {
+      setSavingProject(false);
+    }
+  };
+
+  // Remove photo from existing project
+  const handleRemovePhotoFromExisting = async (photoUrl) => {
+    if (!selectedExistingProject) return;
+    const pw = sessionStorage.getItem("adminPassword");
+    const updatedImages = (selectedExistingProject.images || []).filter((img) => img !== photoUrl);
+
+    if (updatedImages.length === 0) {
+      setError("A project must have at least one photo.");
+      return;
+    }
+
+    setSavingProject(true);
+    try {
+      const res = await fetch("/api/portfolio", {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          "x-admin-password": pw
+        },
+        body: JSON.stringify({
+          id: selectedExistingProject.id,
+          images: updatedImages,
+          image: updatedImages[0]
+        })
+      });
+
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || "Failed to update photos.");
+
+      setSelectedExistingProject(data.project);
+      setSuccess("Photo removed from project.");
+      loadExistingProjects();
+    } catch (err) {
+      setError(err.message || "Failed to update photos.");
+    } finally {
+      setSavingProject(false);
     }
   };
 
@@ -297,13 +398,16 @@ export default function AdminPost() {
     <div className="post-shell">
       <header className="post-header">
         <div>
-          <h1>Post a Project</h1>
+          <h1>Admin Projects & Posts Studio</h1>
           <div style={{ display: "flex", gap: "12px", marginTop: "6px" }}>
             <a href="/admin/generator" style={{ color: "#eab308", fontSize: "0.85rem", textDecoration: "none", fontWeight: 600 }}>
               ✨ AI Blog Studio
             </a>
             <a href="/admin/leads" style={{ color: "#9ca3af", fontSize: "0.85rem", textDecoration: "none" }}>
               Leads
+            </a>
+            <a href="/portfolio" style={{ color: "#9ca3af", fontSize: "0.85rem", textDecoration: "none" }}>
+              View Portfolio
             </a>
             <a href="/blog" style={{ color: "#9ca3af", fontSize: "0.85rem", textDecoration: "none" }}>
               View Blog
@@ -315,10 +419,150 @@ export default function AdminPost() {
         </button>
       </header>
 
+      {/* Mode Switcher Tabs */}
+      <div style={{ display: "flex", gap: "10px", marginBottom: "20px" }}>
+        <button
+          type="button"
+          onClick={() => { setActiveTab("create"); setError(""); setSuccess(""); }}
+          style={{
+            padding: "10px 18px",
+            borderRadius: "8px",
+            border: activeTab === "create" ? "1px solid #eab308" : "1px solid rgba(255,255,255,0.1)",
+            background: activeTab === "create" ? "rgba(234, 179, 8, 0.15)" : "#181818",
+            color: activeTab === "create" ? "#facc15" : "#aaa",
+            fontWeight: 600,
+            cursor: "pointer"
+          }}
+        >
+          ➕ New Post & Project
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setActiveTab("manage");
+            setError("");
+            setSuccess("");
+            loadExistingProjects();
+          }}
+          style={{
+            padding: "10px 18px",
+            borderRadius: "8px",
+            border: activeTab === "manage" ? "1px solid #eab308" : "1px solid rgba(255,255,255,0.1)",
+            background: activeTab === "manage" ? "rgba(234, 179, 8, 0.15)" : "#181818",
+            color: activeTab === "manage" ? "#facc15" : "#aaa",
+            fontWeight: 600,
+            cursor: "pointer"
+          }}
+        >
+          📁 Manage Existing Projects & Upload Photos
+        </button>
+      </div>
+
       {error && <p className="post-error post-banner">{error}</p>}
       {success && <p className="post-success post-banner">{success}</p>}
 
-      <section className="post-card">
+      {/* TAB 2: MANAGE EXISTING PROJECTS */}
+      {activeTab === "manage" && (
+        <section className="post-card">
+          <h2>Manage Project Photos ({existingProjects.length} Projects)</h2>
+          <p className="post-muted" style={{ marginBottom: "16px" }}>
+            Select any project to view all its photos and upload new photos directly.
+          </p>
+
+          {loadingProjects ? (
+            <p className="post-muted">Loading projects...</p>
+          ) : (
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))", gap: "12px", marginBottom: "24px" }}>
+              {existingProjects.map((p) => {
+                const isSelected = selectedExistingProject?.id === p.id;
+                const pPhotos = p.images || (p.image ? [p.image] : []);
+                return (
+                  <div
+                    key={p.id}
+                    onClick={() => {
+                      setSelectedExistingProject(p);
+                      setError("");
+                      setSuccess("");
+                    }}
+                    style={{
+                      padding: "12px",
+                      borderRadius: "8px",
+                      background: isSelected ? "rgba(234, 179, 8, 0.1)" : "#1c1c1c",
+                      border: isSelected ? "2px solid #eab308" : "1px solid rgba(255,255,255,0.08)",
+                      cursor: "pointer"
+                    }}
+                  >
+                    <img
+                      src={p.image}
+                      alt={p.title}
+                      style={{ width: "100%", height: "130px", objectFit: "cover", borderRadius: "6px", marginBottom: "8px" }}
+                    />
+                    <strong style={{ display: "block", color: "#fff", fontSize: "0.9rem", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                      {p.title}
+                    </strong>
+                    <div style={{ display: "flex", justifyContent: "space-between", marginTop: "4px", fontSize: "0.75rem", color: "#888" }}>
+                      <span>{p.category}</span>
+                      <span style={{ color: "#facc15" }}>📸 {pPhotos.length} Photo{pPhotos.length !== 1 ? "s" : ""}</span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {/* PROJECT DETAIL & PHOTO UPLOADER */}
+          {selectedExistingProject && (
+            <div style={{ borderTop: "1px solid rgba(255,255,255,0.1)", paddingTop: "20px", marginTop: "10px" }}>
+              <h3 style={{ color: "#fff", marginBottom: "8px" }}>
+                Managing Photos for: <span style={{ color: "#facc15" }}>{selectedExistingProject.title}</span>
+              </h3>
+              <p className="post-muted" style={{ marginBottom: "14px" }}>
+                Category: {selectedExistingProject.category} | Status: {selectedExistingProject.status || "Completed"}
+              </p>
+
+              {/* Upload New Photos to Project */}
+              <label className="post-dropzone" style={{ marginBottom: "20px" }}>
+                <input
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  disabled={savingProject}
+                  onChange={(e) => handleAddPhotosToExisting(e.target.files)}
+                />
+                <span>{savingProject ? "Uploading Photos to Project…" : "➕ Click to Upload Photos to this Project"}</span>
+                <small>Select one or multiple photos to add to this project gallery</small>
+              </label>
+
+              {/* Current Project Photos List */}
+              <h4 style={{ color: "#fff", fontSize: "0.85rem", marginBottom: "10px" }}>
+                Current Photos in Project ({(selectedExistingProject.images || []).length})
+              </h4>
+              <ul className="post-thumbs">
+                {(selectedExistingProject.images || (selectedExistingProject.image ? [selectedExistingProject.image] : [])).map((imgUrl, index) => (
+                  <li key={index}>
+                    <img src={imgUrl} alt={`Project photo ${index + 1}`} />
+                    {index === 0 && <span className="post-cover-tag">Cover</span>}
+                    <div className="post-thumb-actions">
+                      <button
+                        type="button"
+                        disabled={savingProject}
+                        onClick={() => handleRemovePhotoFromExisting(imgUrl)}
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* TAB 1: CREATE NEW POST & PROJECT */}
+      {activeTab === "create" && (
+        <>
+          <section className="post-card">
         <h2>
           <span className="post-step">1</span> Photos
         </h2>
@@ -500,6 +744,8 @@ export default function AdminPost() {
           </section>
         </>
       )}
-    </div>
-  );
+    </>
+  )}
+</div>
+);
 }

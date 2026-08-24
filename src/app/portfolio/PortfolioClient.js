@@ -88,10 +88,6 @@ export default function PortfolioPage() {
   const handleOpenProject = (project) => {
     setSelectedProject(project);
     setActivePhotoIndex(0);
-    setShowUploadPanel(false);
-    setUploadFiles([]);
-    setUploadError("");
-    setUploadSuccess("");
   };
 
   const projectPhotos = selectedProject 
@@ -111,78 +107,6 @@ export default function PortfolioPage() {
     e?.stopPropagation();
     if (projectPhotos.length > 1) {
       setActivePhotoIndex((prev) => (prev - 1 + projectPhotos.length) % projectPhotos.length);
-    }
-  };
-
-  // Handle selecting multiple files
-  const handleFileChange = (e) => {
-    const files = Array.from(e.target.files || []);
-    if (files.length > 0) {
-      setUploadFiles(files);
-      setUploadError("");
-    }
-  };
-
-  // Upload photos to the current project
-  const handleUploadPhotos = async (e) => {
-    e.preventDefault();
-    if (!uploadFiles || uploadFiles.length === 0) {
-      setUploadError("Please select at least one photo to upload.");
-      return;
-    }
-    if (!uploadPassword) {
-      setUploadError("Admin password is required to upload photos.");
-      return;
-    }
-
-    setUploading(true);
-    setUploadError("");
-    setUploadSuccess("");
-
-    try {
-      const formData = new FormData();
-      formData.append("id", selectedProject.id);
-      uploadFiles.forEach((file) => {
-        formData.append("imageFiles", file);
-      });
-
-      const res = await fetch("/api/portfolio", {
-        method: "PUT",
-        headers: {
-          "x-admin-password": uploadPassword
-        },
-        body: formData
-      });
-
-      const data = await res.json();
-
-      if (!res.ok) {
-        throw new Error(data.message || "Upload failed. Check admin password.");
-      }
-
-      // Save password for session
-      if (typeof window !== "undefined") {
-        localStorage.setItem("sahig_admin_pass", uploadPassword);
-      }
-
-      // Update project in local state
-      const updatedProject = data.project;
-      setSelectedProject(updatedProject);
-      setProjects((prev) => prev.map((p) => (p.id === updatedProject.id ? updatedProject : p)));
-      
-      // Point viewer to newly uploaded photo
-      if (updatedProject.images && updatedProject.images.length > 0) {
-        setActivePhotoIndex(updatedProject.images.length - 1);
-      }
-
-      setUploadSuccess(`Successfully uploaded ${uploadFiles.length} photo(s)!`);
-      setUploadFiles([]);
-      if (fileInputRef.current) fileInputRef.current.value = "";
-      setTimeout(() => setShowUploadPanel(false), 2000);
-    } catch (err) {
-      setUploadError(err.message || "Failed to upload photos");
-    } finally {
-      setUploading(false);
     }
   };
 
@@ -375,110 +299,6 @@ export default function PortfolioPage() {
                         </button>
                       ))}
                     </div>
-                  )}
-
-                  {/* Button to toggle In-Modal Photo Upload */}
-                  <div className="in-project-upload-trigger">
-                    <button
-                      type="button"
-                      className="btn-add-photos"
-                      onClick={() => setShowUploadPanel(!showUploadPanel)}
-                    >
-                      {showUploadPanel ? <X size={15} /> : <Plus size={15} />}
-                      <span>{showUploadPanel ? "Close Photo Uploader" : "Upload Photos to this Project"}</span>
-                    </button>
-                  </div>
-
-                  {/* IN-PROJECT PHOTO UPLOADER PANEL */}
-                  {showUploadPanel && (
-                    <motion.div 
-                      className="project-upload-panel glass-panel"
-                      initial={{ opacity: 0, height: 0 }}
-                      animate={{ opacity: 1, height: "auto" }}
-                      exit={{ opacity: 0, height: 0 }}
-                    >
-                      <h4>
-                        <Camera size={16} />
-                        <span>Add Photos to "{selectedProject.title}"</span>
-                      </h4>
-
-                      <form onSubmit={handleUploadPhotos} className="upload-form-inner">
-                        <div className="upload-file-dropzone" onClick={() => fileInputRef.current?.click()}>
-                          <input 
-                            type="file" 
-                            ref={fileInputRef}
-                            multiple 
-                            accept="image/*" 
-                            onChange={handleFileChange}
-                            style={{ display: "none" }}
-                          />
-                          <Upload size={24} className="upload-icon" />
-                          <p>
-                            {uploadFiles.length > 0 
-                              ? `Selected ${uploadFiles.length} file(s)` 
-                              : "Click to choose or drop photos from your device"}
-                          </p>
-                          <small>Supports JPG, PNG, WEBP (Multiple allowed)</small>
-                        </div>
-
-                        {uploadFiles.length > 0 && (
-                          <div className="selected-files-preview">
-                            {uploadFiles.slice(0, 4).map((f, i) => (
-                              <span key={i} className="file-chip">
-                                <ImageIcon size={12} />
-                                <span>{f.name}</span>
-                              </span>
-                            ))}
-                            {uploadFiles.length > 4 && <span>+{uploadFiles.length - 4} more</span>}
-                          </div>
-                        )}
-
-                        <div className="upload-auth-row">
-                          <div className="auth-input-wrap">
-                            <Lock size={14} />
-                            <input 
-                              type="password" 
-                              placeholder="Admin Password"
-                              value={uploadPassword}
-                              onChange={(e) => setUploadPassword(e.target.value)}
-                              required
-                              className="upload-password-input"
-                            />
-                          </div>
-                          <button 
-                            type="submit" 
-                            disabled={uploading || uploadFiles.length === 0}
-                            className="btn btn-upload-submit"
-                          >
-                            {uploading ? (
-                              <>
-                                <RefreshCw size={14} className="spinner" />
-                                <span>Uploading...</span>
-                              </>
-                            ) : (
-                              <>
-                                <Upload size={14} />
-                                <span>Upload Now</span>
-                              </>
-                            )}
-                          </button>
-                        </div>
-
-                        {uploadSuccess && (
-                          <div className="upload-alert success">
-                            <CheckCircle size={14} />
-                            <span>{uploadSuccess}</span>
-                          </div>
-                        )}
-
-                        {uploadError && (
-                          <div className="upload-alert error">
-                            <AlertCircle size={14} />
-                            <span>{uploadError}</span>
-                          </div>
-                        )}
-                      </form>
-                    </motion.div>
                   )}
                 </div>
 
