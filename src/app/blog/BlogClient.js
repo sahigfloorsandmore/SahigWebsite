@@ -204,33 +204,33 @@ export default function BlogPage() {
                         {post.category && (
                           <span className="blog-category-badge" style={{
                             position: "absolute",
-                            top: "10px",
-                            left: "10px",
-                            background: "rgba(11, 15, 23, 0.85)",
-                            border: "1px solid rgba(234, 179, 8, 0.4)",
+                            top: "12px",
+                            left: "12px",
+                            background: "rgba(11, 15, 23, 0.9)",
+                            border: "1px solid rgba(234, 179, 8, 0.5)",
                             color: "#facc15",
-                            padding: "3px 8px",
+                            padding: "4px 10px",
                             borderRadius: "6px",
-                            fontSize: "0.725rem",
-                            fontWeight: "600",
-                            zIndex: 2
+                            fontSize: "0.75rem",
+                            fontWeight: "700",
+                            letterSpacing: "0.02em",
+                            zIndex: 4,
+                            boxShadow: "0 2px 8px rgba(0,0,0,0.5)"
                           }}>
                             {post.category}
                           </span>
                         )}
-                        <span className={`blog-source-badge ${post.source ? post.source.toLowerCase() : 'manual'}`}>
-                          {post.source === "Facebook" ? (
-                            <>
-                              <Facebook size={12} />
-                              <span>FB Post</span>
-                            </>
-                          ) : (
-                            <>
-                              <Newspaper size={12} />
-                              <span>Article</span>
-                            </>
-                          )}
-                        </span>
+                        {post.source === "Facebook" && (
+                          <span className="blog-source-badge facebook" style={{
+                            position: "absolute",
+                            top: "12px",
+                            right: "12px",
+                            zIndex: 4
+                          }}>
+                            <Facebook size={12} />
+                            <span>FB Post</span>
+                          </span>
+                        )}
                       </div>
                       
                       <div className="blog-card-info">

@@ -72,6 +72,25 @@ function slugify(text) {
     .replace(/^-+|-+$/g, "");
 }
 
+function resolveCategory(p) {
+  if (p.category && p.category !== "Flooring" && p.category.trim() !== "") {
+    return p.category;
+  }
+  if (p.source && p.source.includes("|")) {
+    const parts = p.source.split("|");
+    const extracted = parts[parts.length - 1].trim();
+    if (extracted) return extracted;
+  }
+  // Intelligent content heuristic
+  const text = `${p.title || ""} ${p.content || ""} ${p.excerpt || ""}`.toLowerCase();
+  if (text.includes("renovat") || text.includes("load-bearing") || text.includes("basement suite") || text.includes("open-concept")) return "Renovation";
+  if (text.includes("remodel") || text.includes("curbless") || text.includes("bathroom") || text.includes("kitchen island") || text.includes("shower")) return "Remodelling";
+  if (text.includes("design and build") || text.includes("design-build") || text.includes("architectur") || text.includes("millwork")) return "Design and Build";
+  if (text.includes("mechanical") || text.includes("radiant heat") || text.includes("hydronic") || text.includes("hvac") || text.includes("plumbing") || text.includes("heat pump")) return "Mechanical";
+  if (text.includes("landscap") || text.includes("paver") || text.includes("patio") || text.includes("drainage") || text.includes("retaining wall") || text.includes("deck")) return "Landscaping";
+  return p.category || "Flooring";
+}
+
 // Public Fetch Blog Posts (List or Single by slug/id)
 export async function GET(req) {
   try {
@@ -88,6 +107,7 @@ export async function GET(req) {
 
     const mappedPosts = (posts || []).map((p) => {
       const slug = p.slug || slugify(p.title) || p.id;
+      const category = resolveCategory(p);
       return {
         id: p.id,
         slug,
@@ -96,10 +116,11 @@ export async function GET(req) {
         content: p.content,
         image: p.image,
         date: p.date,
-        source: p.source || "Manual",
+        source: p.source && p.source.includes("Facebook") ? "Facebook" : "Article",
+        rawSource: p.source,
         sourceUrl: p.source_url,
         isVideo: p.is_video,
-        category: p.category || "Flooring",
+        category,
         author: p.author || "Sahig",
         geoDirectAnswer: p.geo_direct_answer || null,
         keyTakeaways: Array.isArray(p.key_takeaways) ? p.key_takeaways : [],
@@ -151,6 +172,8 @@ export async function POST(req) {
       return Response.json({ message: "Title and content are required" }, { status: 400 });
     }
 
+    const assignedCategory = body.category || "Flooring";
+
     const newPost = {
       id: Date.now().toString(),
       slug: body.slug ? slugify(body.slug) : slugify(title),
@@ -159,15 +182,14 @@ export async function POST(req) {
       content,
       image: firstImage(media) || image || "/images/services/tile.png",
       date: body.date || new Date().toISOString(),
-      source: body.source || "Manual",
-      category: body.category || "Flooring",
+      source: body.source === "Facebook" ? "Facebook" : `AI Craftsman | ${assignedCategory}`,
+      category: assignedCategory,
       author: body.author || "Sahig",
       geo_direct_answer: body.geoDirectAnswer || body.geo_direct_answer || null,
       key_takeaways: Array.isArray(body.keyTakeaways) ? body.keyTakeaways : Array.isArray(body.key_takeaways) ? body.key_takeaways : [],
       pro_tips: Array.isArray(body.proTips) ? body.proTips : Array.isArray(body.pro_tips) ? body.pro_tips : [],
       faqs: Array.isArray(body.faqs) ? body.faqs : [],
       tags: Array.isArray(body.tags) ? body.tags : [],
-      is_video: Boolean(body.isVideo || body.is_video),
       media
     };
 

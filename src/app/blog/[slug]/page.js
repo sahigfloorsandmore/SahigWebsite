@@ -24,6 +24,24 @@ import "./article.css";
 
 export const dynamic = "force-dynamic";
 
+function resolveCategory(p) {
+  if (p.category && p.category !== "Flooring" && p.category.trim() !== "") {
+    return p.category;
+  }
+  if (p.source && p.source.includes("|")) {
+    const parts = p.source.split("|");
+    const extracted = parts[parts.length - 1].trim();
+    if (extracted) return extracted;
+  }
+  const text = `${p.title || ""} ${p.content || ""} ${p.excerpt || ""}`.toLowerCase();
+  if (text.includes("renovat") || text.includes("load-bearing") || text.includes("basement suite") || text.includes("open-concept")) return "Renovation";
+  if (text.includes("remodel") || text.includes("curbless") || text.includes("bathroom") || text.includes("kitchen island") || text.includes("shower")) return "Remodelling";
+  if (text.includes("design and build") || text.includes("design-build") || text.includes("architectur") || text.includes("millwork")) return "Design and Build";
+  if (text.includes("mechanical") || text.includes("radiant heat") || text.includes("hydronic") || text.includes("hvac") || text.includes("plumbing") || text.includes("heat pump")) return "Mechanical";
+  if (text.includes("landscap") || text.includes("paver") || text.includes("patio") || text.includes("drainage") || text.includes("retaining wall") || text.includes("deck")) return "Landscaping";
+  return p.category || "Flooring";
+}
+
 // Helper to fetch a post by slug or ID
 async function getPost(slug) {
   try {
@@ -40,15 +58,17 @@ async function getPost(slug) {
 
     if (!matched) return null;
 
+    const category = resolveCategory(matched);
+
     return {
       id: matched.id,
       slug: matched.slug || slugify(matched.title) || matched.id,
       title: matched.title,
       excerpt: matched.excerpt,
       content: matched.content,
-      image: matched.image || CATEGORY_IMAGE_MAP[matched.category] || "/images/services/tile.png",
+      image: matched.image || CATEGORY_IMAGE_MAP[category] || "/images/services/tile.png",
       date: matched.date,
-      category: matched.category || "Flooring",
+      category,
       author: matched.author || "Sahig",
       source: matched.source || "Manual",
       geoDirectAnswer: matched.geo_direct_answer || null,
