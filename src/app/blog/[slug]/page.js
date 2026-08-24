@@ -528,9 +528,9 @@ export default async function BlogPostPage({ params }) {
                 <span>Book Free On-Site Consultation</span>
                 <ArrowRight size={16} />
               </Link>
-              <a href="tel:6043000000" className="btn btn-outline">
+              <a href="tel:7789567287" className="btn btn-outline">
                 <PhoneCall size={16} />
-                <span>Call Our Crew</span>
+                <span>Call Sahig Now (778-956-7287)</span>
               </a>
             </div>
           </div>

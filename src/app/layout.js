@@ -88,6 +88,7 @@ const localBusinessSchema = {
   "@type": "HomeAndConstructionBusiness",
   "name": "Sahig Floors and More",
   "url": "https://sahig.ca",
+  "telephone": "+1-778-956-7287",
   "description": "Professional flooring, renovation, remodelling, design & build, mechanical, and landscaping contracting services across Metro Vancouver and the Fraser Valley.",
   "address": {
     "@type": "PostalAddress",
