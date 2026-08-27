@@ -29,7 +29,7 @@ const nextConfig = {
         ],
       },
       {
-        // Cache static assets aggressively
+        // Cache static media assets aggressively
         source: "/images/(.*)",
         headers: [
           {

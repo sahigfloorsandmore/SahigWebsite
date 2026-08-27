@@ -125,6 +125,27 @@ export default function RootLayout({ children }) {
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link rel="dns-prefetch" href="https://img.logo.dev" />
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `
+              (function() {
+                window.addEventListener('error', function(e) {
+                  var isChunkError = e && (
+                    (e.message && (e.message.indexOf('Loading chunk') !== -1 || e.message.indexOf('Failed to load resource') !== -1)) ||
+                    (e.target && e.target.tagName === 'SCRIPT' && e.target.src && e.target.src.indexOf('/_next/static/') !== -1)
+                  );
+                  if (isChunkError) {
+                    var retryKey = 'chunk_reload_' + (e.target && e.target.src ? e.target.src : 'failed');
+                    if (!sessionStorage.getItem(retryKey)) {
+                      sessionStorage.setItem(retryKey, 'true');
+                      window.location.reload();
+                    }
+                  }
+                }, true);
+              })();
+            `
+          }}
+        />
       </head>
       <body>
         {children}
