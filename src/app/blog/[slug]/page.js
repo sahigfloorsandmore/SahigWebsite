@@ -13,13 +13,14 @@ import {
   Building2, 
   PhoneCall, 
   ArrowRight,
-  ShieldCheck
+  ShieldCheck,
+  Camera
 } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import Script from "next/script";
 import { supabase } from "@/lib/supabase";
-import { slugify, CATEGORY_IMAGE_MAP } from "@/lib/ai-blog-generator";
+import { slugify, CATEGORY_IMAGE_MAP, getTopicMatchedPhotos } from "@/lib/ai-blog-generator";
 import "./article.css";
 
 export const dynamic = "force-dynamic";
@@ -202,6 +203,32 @@ function renderMarkdown(content) {
         html.push("</ul>");
         inList = false;
       }
+      continue;
+    }
+
+    // In-article image / figure
+    const imgMatch = line.match(/^!\[(.*?)\]\((.*?)\)/);
+    if (imgMatch) {
+      if (inList) { html.push("</ul>"); inList = false; }
+      const altText = imgMatch[1] || "Trade craftsmanship visual detail";
+      const srcUrl = imgMatch[2];
+      html.push(`
+        <figure class="article-figure">
+          <div class="article-figure-img-wrap">
+            <img src="${srcUrl}" alt="${altText}" class="article-figure-img" loading="lazy" />
+          </div>
+          <figcaption class="article-figure-caption">
+            <span class="caption-icon">📸</span> ${formatInline(altText)}
+          </figcaption>
+        </figure>
+      `);
+      continue;
+    }
+
+    // Figure subcaption
+    if (line.startsWith("*Figure") || line.startsWith("*Note:")) {
+      if (inList) { html.push("</ul>"); inList = false; }
+      html.push(`<p class="article-figure-subcaption">${formatInline(line)}</p>`);
       continue;
     }
 
@@ -480,6 +507,33 @@ export default async function BlogPostPage({ params }) {
             </div>
           </section>
         )}
+
+        {/* Visual Jobsite & Material Photo Gallery */}
+        {(() => {
+          const galleryPhotos = post.galleryImages || getTopicMatchedPhotos({ category: post.category, topic: post.title });
+          if (!galleryPhotos || galleryPhotos.length <= 1) return null;
+          return (
+            <section className="article-visual-gallery-section" aria-label="Visual Field Details">
+              <div className="section-title-wrap">
+                <Camera size={22} className="gallery-main-icon" />
+                <h2>Visual Field Details & Materials</h2>
+              </div>
+              <p className="gallery-section-sub">
+                Explore real-world jobsite tolerances, material close-ups, and craftsmanship details for this topic.
+              </p>
+              <div className="article-gallery-grid">
+                {galleryPhotos.map((photoUrl, idx) => (
+                  <div key={idx} className="article-gallery-card">
+                    <img src={photoUrl} alt={`${post.title} visual detail ${idx + 1}`} loading="lazy" />
+                    <div className="article-gallery-overlay">
+                      <span>Field Detail 0{idx + 1}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          );
+        })()}
 
         {/* FAQ Accordion Section */}
         {post.faqs && post.faqs.length > 0 && (
