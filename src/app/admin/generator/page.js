@@ -26,7 +26,8 @@ import {
   SERVICE_LOCATIONS, 
   CURATED_TOPIC_IDEAS, 
   CATEGORY_IMAGE_MAP,
-  TOPIC_PHOTO_GALLERY
+  TOPIC_PHOTO_GALLERY,
+  getTopicMatchedPhotos
 } from "@/lib/ai-blog-generator";
 import "./generator.css";
 
@@ -577,10 +578,10 @@ export default function AdminBlogGenerator() {
                         className="custom-input"
                       />
                       <small style={{ color: "#9ca3af", display: "block", marginTop: "4px" }}>
-                        Or choose from curated HD photography for {draft.category}:
+                        Click a thumbnail below to change cover photo for this topic:
                       </small>
                       <div style={{ display: "flex", gap: "8px", marginTop: "8px", flexWrap: "wrap" }}>
-                        {(TOPIC_PHOTO_GALLERY[draft.category] || []).map((imgUrl, i) => (
+                        {((getTopicMatchedPhotos({ category: draft.category, topic: draft.title })) || TOPIC_PHOTO_GALLERY[draft.category] || []).map((imgUrl, i) => (
                           <div
                             key={i}
                             onClick={() => setDraft({ ...draft, image: imgUrl })}

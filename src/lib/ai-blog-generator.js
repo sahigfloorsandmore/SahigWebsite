@@ -73,7 +73,7 @@ export const CATEGORY_IMAGE_MAP = {
   "Remodelling": "https://images.unsplash.com/photo-1584622650111-993a426fbf0a?q=80&w=1200&auto=format&fit=crop",
   "Design and Build": "https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?q=80&w=1200&auto=format&fit=crop",
   "Mechanical": "https://images.unsplash.com/photo-1621905251189-08b45d6a269e?q=80&w=1200&auto=format&fit=crop",
-  "Landscaping": "https://images.unsplash.com/photo-1590490360182-c33d57733427?q=80&w=1200&auto=format&fit=crop"
+  "Landscaping": "https://images.unsplash.com/photo-1590069261209-f8e9b8642343?q=80&w=1200&auto=format&fit=crop"
 };
 
 export const TOPIC_PHOTO_GALLERY = {
@@ -106,8 +106,9 @@ export const TOPIC_PHOTO_GALLERY = {
     "https://images.unsplash.com/photo-1581858726788-75bc0f6a952d?q=80&w=1200&auto=format&fit=crop"  // In-floor heat underlayment integration
   ],
   "Landscaping": [
-    "https://images.unsplash.com/photo-1590490360182-c33d57733427?q=80&w=1200&auto=format&fit=crop", // Interlocking stone patio pavers
-    "https://images.unsplash.com/photo-1558904541-efa8c4a08931?q=80&w=1200&auto=format&fit=crop", // Stone retaining wall & drainage grading
+    "https://images.unsplash.com/photo-1590069261209-f8e9b8642343?q=80&w=1200&auto=format&fit=crop", // Engineered stone block retaining wall & terrace
+    "https://images.unsplash.com/photo-1584467735815-f778f274e296?q=80&w=1200&auto=format&fit=crop", // Concrete block retaining wall construction
+    "https://images.unsplash.com/photo-1558904541-efa8c4a08931?q=80&w=1200&auto=format&fit=crop", // Interlocking stone pavers & landscape grading
     "https://images.unsplash.com/photo-1595846519845-68e298c2edd8?q=80&w=1200&auto=format&fit=crop"  // Outdoor living space & composite deck
   ]
 };
@@ -118,6 +119,34 @@ export const TOPIC_PHOTO_GALLERY = {
 export function getTopicMatchedPhotos({ category, topic, title } = {}) {
   const text = `${topic || ""} ${title || ""} ${category || ""}`.toLowerCase();
 
+  // 1. Specific Retaining Wall / Sloped Grading / Stone Walls
+  if (text.includes("retaining wall") || text.includes("retaining") || text.includes("slop") || text.includes("rock wall") || text.includes("excavat") || text.includes("grade")) {
+    return [
+      "https://images.unsplash.com/photo-1590069261209-f8e9b8642343?q=80&w=1200&auto=format&fit=crop", // Engineered retaining wall & sloped terrace
+      "https://images.unsplash.com/photo-1584467735815-f778f274e296?q=80&w=1200&auto=format&fit=crop", // Stone block wall construction & drainage
+      "https://images.unsplash.com/photo-1558904541-efa8c4a08931?q=80&w=1200&auto=format&fit=crop"  // Landscape grading & stone integration
+    ];
+  }
+
+  // 2. Patio Pavers & Drainage
+  if (text.includes("paver") || text.includes("patio") || text.includes("interlock") || text.includes("drainage") || text.includes("french drain")) {
+    return [
+      "https://images.unsplash.com/photo-1558904541-efa8c4a08931?q=80&w=1200&auto=format&fit=crop", // Interlocking stone patio pavers
+      "https://images.unsplash.com/photo-1590069261209-f8e9b8642343?q=80&w=1200&auto=format&fit=crop", // Paver border & stone steps
+      "https://images.unsplash.com/photo-1595846519845-68e298c2edd8?q=80&w=1200&auto=format&fit=crop"  // Outdoor patio transition
+    ];
+  }
+
+  // 3. Decking & Outdoor Wood / Composite Structures
+  if (text.includes("deck") || text.includes("pergola") || text.includes("composite")) {
+    return [
+      "https://images.unsplash.com/photo-1595846519845-68e298c2edd8?q=80&w=1200&auto=format&fit=crop", // Modern composite deck & railing
+      "https://images.unsplash.com/photo-1558904541-efa8c4a08931?q=80&w=1200&auto=format&fit=crop", // Deck to patio landscaping
+      "https://images.unsplash.com/photo-1590069261209-f8e9b8642343?q=80&w=1200&auto=format&fit=crop"  // Outdoor landscape connection
+    ];
+  }
+
+  // 4. Vinyl Plank / LVP / Waterproof Flooring
   if (text.includes("vinyl") || text.includes("lvp") || text.includes("waterproof") || text.includes("plank")) {
     return [
       "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?q=80&w=1200&auto=format&fit=crop", // Modern LVP floor
@@ -125,6 +154,8 @@ export function getTopicMatchedPhotos({ category, topic, title } = {}) {
       "https://images.unsplash.com/photo-1516455590571-18256e5bb9ff?q=80&w=1200&auto=format&fit=crop"  // Subfloor prep & flatness check
     ];
   }
+
+  // 5. Tile & Grout / Stone / Porcelain
   if (text.includes("tile") || text.includes("grout") || text.includes("stone") || text.includes("porcelain")) {
     return [
       "https://images.unsplash.com/photo-1584622650111-993a426fbf0a?q=80&w=1200&auto=format&fit=crop", // Custom tile walk-in shower
@@ -132,6 +163,8 @@ export function getTopicMatchedPhotos({ category, topic, title } = {}) {
       "https://images.unsplash.com/photo-1516455590571-18256e5bb9ff?q=80&w=1200&auto=format&fit=crop"  // Mortar bed & waterproofing membrane
     ];
   }
+
+  // 6. Bathroom / Walk-in Shower / Vanity
   if (text.includes("shower") || text.includes("bathroom") || text.includes("bath") || text.includes("vanity")) {
     return [
       "https://images.unsplash.com/photo-1584622650111-993a426fbf0a?q=80&w=1200&auto=format&fit=crop", // Curbless walk-in shower
@@ -139,6 +172,8 @@ export function getTopicMatchedPhotos({ category, topic, title } = {}) {
       "https://images.unsplash.com/photo-1556911220-e15b29be8c8f?q=80&w=1200&auto=format&fit=crop"  // Custom fixtures & glass enclosure
     ];
   }
+
+  // 7. Kitchen Remodel / Cabinetry / Countertops
   if (text.includes("kitchen") || text.includes("cabinet") || text.includes("countertop") || text.includes("island")) {
     return [
       "https://images.unsplash.com/photo-1556911220-e15b29be8c8f?q=80&w=1200&auto=format&fit=crop", // Open kitchen remodel & island
@@ -146,6 +181,8 @@ export function getTopicMatchedPhotos({ category, topic, title } = {}) {
       "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?q=80&w=1200&auto=format&fit=crop"  // Custom cabinetry & backsplash
     ];
   }
+
+  // 8. Radiant Floor Heat / Mechanical / HVAC
   if (text.includes("radiant") || text.includes("hydronic") || text.includes("heat pump") || text.includes("boiler") || text.includes("hvac") || text.includes("plumb")) {
     return [
       "https://images.unsplash.com/photo-1621905251189-08b45d6a269e?q=80&w=1200&auto=format&fit=crop", // Hydronic PEX radiant manifold
@@ -153,13 +190,8 @@ export function getTopicMatchedPhotos({ category, topic, title } = {}) {
       "https://images.unsplash.com/photo-1581858726788-75bc0f6a952d?q=80&w=1200&auto=format&fit=crop"  // In-floor heat under hardwood
     ];
   }
-  if (text.includes("paver") || text.includes("patio") || text.includes("drainage") || text.includes("retaining wall") || text.includes("landscap") || text.includes("deck")) {
-    return [
-      "https://images.unsplash.com/photo-1590490360182-c33d57733427?q=80&w=1200&auto=format&fit=crop", // Interlocking patio pavers
-      "https://images.unsplash.com/photo-1558904541-efa8c4a08931?q=80&w=1200&auto=format&fit=crop", // Retaining wall & grading
-      "https://images.unsplash.com/photo-1595846519845-68e298c2edd8?q=80&w=1200&auto=format&fit=crop"  // Outdoor deck & patio connection
-    ];
-  }
+
+  // 9. Hardwood Flooring
   if (text.includes("hardwood") || text.includes("oak") || text.includes("herringbone") || text.includes("wood floor")) {
     return [
       "https://images.unsplash.com/photo-1581858726788-75bc0f6a952d?q=80&w=1200&auto=format&fit=crop", // Wide plank hardwood installation
@@ -168,7 +200,7 @@ export function getTopicMatchedPhotos({ category, topic, title } = {}) {
     ];
   }
 
-  return TOPIC_PHOTO_GALLERY[category] || TOPIC_PHOTO_GALLERY["Flooring"];
+  return TOPIC_PHOTO_GALLERY[category] || TOPIC_PHOTO_GALLERY["Landscaping"];
 }
 
 export function slugify(text) {
