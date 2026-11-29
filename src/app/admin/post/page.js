@@ -406,9 +406,6 @@ export default function AdminPost() {
             <a href="/admin/leads" style={{ color: "#9ca3af", fontSize: "0.85rem", textDecoration: "none" }}>
               Leads
             </a>
-            <a href="/portfolio" style={{ color: "#9ca3af", fontSize: "0.85rem", textDecoration: "none" }}>
-              View Portfolio
-            </a>
             <a href="/blog" style={{ color: "#9ca3af", fontSize: "0.85rem", textDecoration: "none" }}>
               View Blog
             </a>

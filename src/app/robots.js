@@ -10,7 +10,7 @@ export default function robots() {
       },
       {
         userAgent: ["GPTBot", "PerplexityBot", "ClaudeBot", "Google-Extended", "CCBot", "Bingbot"],
-        allow: ["/", "/blog/", "/about/", "/portfolio/"],
+        allow: ["/", "/blog/", "/about/"],
         disallow: ["/admin/", "/api/"],
       },
     ],

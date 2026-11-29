@@ -14,8 +14,6 @@ export default function Footer() {
           <div className="footer-nav-links">
             <a href="/#services" className="footer-nav-link">Services</a>
             <span className="footer-nav-divider">|</span>
-            <a href="/portfolio" className="footer-nav-link">Portfolio</a>
-            <span className="footer-nav-divider">|</span>
             <a href="/blog" className="footer-nav-link">Blog</a>
             <span className="footer-nav-divider">|</span>
             <a href="/about" className="footer-nav-link">About</a>

@@ -25,7 +25,6 @@ export default function Navbar() {
         {/* Desktop nav */}
         <div className="nav-links desktop-nav">
           <Link href="/#services">Services</Link>
-          <Link href="/portfolio">Portfolio</Link>
           <Link href="/blog">Blog</Link>
           <Link href="/about">About</Link>
           <Link href="/#contact" className="btn nav-cta">
@@ -55,7 +54,6 @@ export default function Navbar() {
             transition={{ duration: 0.25 }}
           >
             <Link href="/#services" onClick={() => setMenuOpen(false)}>Services</Link>
-            <Link href="/portfolio" onClick={() => setMenuOpen(false)}>Portfolio</Link>
             <Link href="/blog" onClick={() => setMenuOpen(false)}>Blog</Link>
             <Link href="/about" onClick={() => setMenuOpen(false)}>About</Link>
             <Link href="/#contact" className="btn mobile-cta" onClick={() => setMenuOpen(false)}>
